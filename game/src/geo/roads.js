@@ -64,27 +64,34 @@ function ribbon(B, material, P, N, off0, off1, yfn, tile, opts = {}) {
     for (let j = 0; j < n; j++) ribbon(B, material, P, N, off0 + (off1 - off0) * j / n, off0 + (off1 - off0) * (j + 1) / n, yfn, tile, { ...opts, strips: 1 });
     return;
   }
-  const pos = [], nrm = [], uv = [];
-  let acc = 0;
-  for (let i = 0; i < P.length - 1; i++) {
-    const q = [];
-    for (const k of [i, i + 1]) {
-      const [x, z] = P[k], [nx, nz] = N[k];
-      q.push([x + nx * off0, yfn(k, off0), z + nz * off0], [x + nx * off1, yfn(k, off1), z + nz * off1]);
-    }
-    const L = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
-    const [a0, a1, b0, b1] = q;             // a0/a1 at i (off0/off1), b0/b1 at i+1
-    const tri = [a0, b0, a1, a1, b0, b1];
+  // (V128: straight into Float32Arrays of their exact size, no arrays made per segment - the roads' ribbons made GBs of
+  // garbage as the map was built, and the page ran out of memory in Chrome; the same corners, in the same order)
+  const seg = P.length - 1;
+  if (seg < 1) return;
+  const pos = new Float32Array(seg * 18), nrm = new Float32Array(seg * 18), uv = new Float32Array(seg * 12), along = !!opts.along;
+  for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+  let acc = 0, L = 0, o = 0, u = 0;
+  const put = (x, y, z, isB, isOff1) => {
+    pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; o += 3;
+    if (along) { uv[u] = isOff1 ? 1 : 0; uv[u + 1] = (acc + (isB ? L : 0)) / tile; } else { uv[u] = x / tile; uv[u + 1] = z / tile; }
+    u += 2;
+  };
+  for (let i = 0; i < seg; i++) {
+    const pa = P[i], pb = P[i + 1], na = N[i], nb = N[i + 1];
+    // a0/a1 at i (off0/off1), b0/b1 at i+1
+    const a0x = pa[0] + na[0] * off0, a0y = yfn(i, off0), a0z = pa[1] + na[1] * off0;
+    const a1x = pa[0] + na[0] * off1, a1y = yfn(i, off1), a1z = pa[1] + na[1] * off1;
+    const b0x = pb[0] + nb[0] * off0, b0y = yfn(i + 1, off0), b0z = pb[1] + nb[1] * off0;
+    const b1x = pb[0] + nb[0] * off1, b1y = yfn(i + 1, off1), b1z = pb[1] + nb[1] * off1;
+    L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
     // make it face up
-    const ux = b0[0] - a0[0], uz = b0[2] - a0[2], vx = a1[0] - a0[0], vz = a1[2] - a0[2];
-    const up = uz * vx - ux * vz > 0;
-    const T = up ? tri : [a0, a1, b0, a1, b1, b0];
-    for (const p of T) {
-      pos.push(p[0], p[1], p[2]); nrm.push(0, 1, 0);
-      if (opts.along) {
-        const isB = p === b0 || p === b1, isOff1 = p === a1 || p === b1;
-        uv.push(isOff1 ? 1 : 0, (acc + (isB ? L : 0)) / tile);
-      } else uv.push(p[0] / tile, p[2] / tile);
+    const ux = b0x - a0x, uz = b0z - a0z, vx = a1x - a0x, vz = a1z - a0z;
+    if (uz * vx - ux * vz > 0) {
+      put(a0x, a0y, a0z, false, false); put(b0x, b0y, b0z, true, false); put(a1x, a1y, a1z, false, true);
+      put(a1x, a1y, a1z, false, true); put(b0x, b0y, b0z, true, false); put(b1x, b1y, b1z, true, true);
+    } else {
+      put(a0x, a0y, a0z, false, false); put(a1x, a1y, a1z, false, true); put(b0x, b0y, b0z, true, false);
+      put(a1x, a1y, a1z, false, true); put(b1x, b1y, b1z, true, true); put(b0x, b0y, b0z, true, false);
     }
     acc += L;
   }

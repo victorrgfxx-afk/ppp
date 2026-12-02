@@ -68,15 +68,17 @@ export function frame(P) {
   };
   // smoothed tangent (+-4 m) and the normal to its right, (-uz, ux)
   const dir = (s) => { const a = at(s - 4), b = at(s + 4), l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [(b.x - a.x) / l, (b.z - a.z) / l]; };
+  // (V128: no destructuring and one object at the end - this runs for every point of the terrain and the trees near
+  // these roads, and its garbage, GBs of it, took the page past Chrome's memory)
   const local = (x, z, i0 = 0, i1 = P.length - 1) => {
-    let best = null;
+    let bd = 0, bs = 0, bo = 0, bi = -1;
     for (let i = i0; i < i1; i++) {
-      const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1;
+      const pa = P[i], pb = P[i + 1], ax = pa[0], az = pa[1], dx = pb[0] - ax, dz = pb[1] - az, l = Math.hypot(dx, dz) || 1;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (l * l)));
       const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (!best || d < best.d) best = { d, s: S[i] + t * l, o: ((x - ax) * -dz + (z - az) * dx) / l, i };
+      if (bi < 0 || d < bd) { bd = d; bs = S[i] + t * l; bo = ((x - ax) * -dz + (z - az) * dx) / l; bi = i; }
     }
-    return best;
+    return bi < 0 ? null : { d: bd, s: bs, o: bo, i: bi };
   };
   return { P, S, L: S[S.length - 1], at, dir, local };
 }

@@ -238,7 +238,7 @@ export function inCommune(x, z) {
 export function inPoly(P, x, z) {
   let c = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-    const [xi, zi] = P[i], [xj, zj] = P[j];
+    const pi = P[i], pj = P[j], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1];   // (V128: no destructuring - no garbage)
     if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
   }
   return c;
@@ -246,7 +246,7 @@ export function inPoly(P, x, z) {
 export function polyDist(P, x, z) {
   let d = Infinity;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-    const [ax, az] = P[j], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+    const pa = P[j], pb = P[i], ax = pa[0], az = pa[1], dx = pb[0] - ax, dz = pb[1] - az, l2 = dx * dx + dz * dz || 1;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
     d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz));
   }
