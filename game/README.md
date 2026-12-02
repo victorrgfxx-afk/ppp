@@ -853,6 +853,32 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * la Peugeot-ul de 500 km/h Stage 1 nu se simte sub ~360 km/h: până acolo îl limitează aderența (1,43 g), nu puterea. Se simte peste, și la limitator (500 → până la ~599 km/h dacă îi ridici harta);
     * interfața e un desen original („ECU LAB”, „FLASH OBD”), nu copia unui program sau a unui aparat real.
   * **Surse:** ghiduri generale: [Blackcircles](https://www.blackcircles.com/news/car-engine-remapping-guide), [DailyDriven](https://dailydriven.ro/en/ecu-stage-1-remapping-chip-tuning-guide-benefits-and-costs-1596166), [HP Academy](https://www.hpacademy.com/blog/what-is-a-stage-1-tune/); reguli la scriere: [ECUTools](https://ecutools.eu/publications/general-rules-and-safety-precautions-for-working-with-a-vehicle-when-reflashing-ecus), [MG Flasher](https://mgflasher.atlassian.net/wiki/spaces/MGFLASHER/pages/28737557/Vehicle+requirements+and+preparation+for+flashing); cifre pe motoare: [320d](https://chiptuningreseller.com/chip-tuning/cars/bmw/3-serie/e9x-2005-2010/320d/787), [118d](https://chiptuningreseller.com/chip-tuning/cars/bmw/1-serie/e8x-lci-2007-2011/118d/691), [508 2.0 HDi](https://chiptuningreseller.com/chip-tuning/cars/peugeot/508/ph1-2011-2014/20-hdi/3895), [Focus 1.6 TDCi](https://chiptuningreseller.com/chip-tuning/cars/ford/focus/364-ii-2004-2010/1917-16-tdci/1917), [Kuga 2.0 TDCi](https://ndautorepairs.co.uk/remapping/ford-kuga-2008-2013-2-0-tdci-140hp/), [Golf IV 1.9 TDI](https://chiptuningreseller.com/chip-tuning/cars/volkswagen/golf/golf-iv-1997-2003/19-tdi/5057), [T5 2.0 TDI](https://lessandmore.file-service.com/tuning-specs/volkswagen/transporter-multivan/t5-2009-2015/20-tdi-cr-140hp), [A 180 CDI](https://byteflash.co.uk/tuning-files/mercedes/a/w169-2004-2012/180-cdi-109hp/), [Kangoo 1.5 dCi](https://chiptuningreseller.com/chip-tuning/cars/renault/kangoo-express-van-van/881-2013/4248-15-dci/4248), [Doblò 1.3 Multijet](https://chiptuningreseller.com/chip-tuning/cars/fiat/doblo/2015-2020/13-multijet/19306), [Sandero 0.9 TCe](https://ndautorepairs.co.uk/remapping/dacia-sandero-2016-2020-0-9-tce-90hp/), [Corsa 1.2](https://lessandmore.file-service.com/tuning-specs/opel/corsa/c-2000-2006/12i-16v-75hp), [Logan 1.4](https://activemotion-performance.file-service.com/en/tuning-specs/dacia/logan/2004-2012/14i-75hp), [GLS 600](https://chiptuningreseller.com/chip-tuning/cars/mercedes-benz/gls/5502-2023/22767-600-maybach-euro-6d-isc-fcm-2023/22767), [CFORCE 520](https://www.cfmoto.com.au/model/cforce-520).
+* **Megafonul de pe stâlpul din pădure, cu butonul lui (V129)** (`src/megafon.js` și `assets/audio/megafon.mp3` noi; `src/main.js`):
+  * **Unde:**
+    * pe drumul prin pădure, la ~3 km de casă, la pinul tău (45.112388 N, 25.689594 E);
+    * pinul cade în joc la (−355,9; −2931,4), cu proiecția hărții (`geo/build_geo.py`), și cel mai apropiat stâlp de beton al satului e la 10,7 m de el; pe acela stă megafonul;
+    * dacă harta n-ar avea niciun stâlp la mai puțin de 40 m, jocul ar pune unul al lui, la fel ca ale satului (beton, 9,5 m).
+  * **Butonul, pe fața stâlpului dinspre drum, la 1,25 m:**
+    * o cutie galbenă de tablă (10 × 30 × 22 cm), prinsă pe stâlp cu două bride;
+    * pe ea, un buton ciupercă roșu de 12 cm, luminat din interior, cu un inel luminos în jur; pulsează încet și, cât cântă megafonul, repede;
+    * o lampă portocalie pe cutie, care clipește cât cântă;
+    * deasupra, plăcuța roșie „MEGAFON · APASĂ BUTONUL”, ușor luminată, ca să se citească și noaptea.
+  * **Megafonul, la 6,2 m pe stâlp:**
+    * o pâlnie de 42 cm cu driverul ei, pe o consolă, îndreptată spre drum și puțin în jos;
+    * cablul coboară pe stâlp până la cutie.
+  * **Cum îl folosești:**
+    * de aproape (sub 2,4 m), cu privirea pe buton: „E — pornește megafonul”;
+    * a doua apăsare pe E îl oprește; altfel se oprește singur la sfârșitul sunetului (30 s).
+  * **Sunetul:**
+    * fișierul tău (AAC, 30 s), convertit în MP3 de 192 kbps și normalizat la −16 LUFS (ffmpeg `loudnorm`, EBU R128), ca să nu fie nici șoaptă, nici zgomot;
+    * în joc trece printr-o „voce de pâlnie”: fără bas sub 140 Hz (gâtul pâlniei nu-l redă), +4 dB pe 2,4 kHz, puțină saturație din driver;
+    * se aude de unde e:
+      * scade cu distanța (1/d de la 8 m) și tace peste 700 m;
+      * în spatele pâlniei e cu ~10 dB mai încet decât în fața ei;
+      * departe, aerul îi taie înaltele;
+      * vine din stânga sau din dreapta, după cum stai;
+      * are un ecou de la dealuri, la 0,42 s;
+    * din mașină se aude mai încet și înfundat (fără înalte), din buncăr aproape deloc.
 * **Postul 7 devine un centru de operațiuni modern, cu sistemul VEGHE (V128)** (`src/bunker.js`, `src/system.js`, `src/netsim.js`, `src/cctv.js`, `src/main.js`; scos: `src/laptop.js`):
   * **Intrarea:**
     * rămâne cea din V126: trapa de lângă Maybach (E), puțul cu scară și sasul;

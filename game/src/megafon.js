@@ -18,18 +18,19 @@ function toGame(lat, lon) {
   return { x: -e * C + n * S, z: e * S + n * C + (o.zShift ?? 0) };
 }
 
-// the sign over the button
+// the sign over the button: the words as large as fit beside the horn (wide fonts, e.g. a fallback, are shrunk to fit)
 function signTex() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const c = document.createElement('canvas'); c.width = 768; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#c4161c'; g.fillRect(0, 0, 512, 256);
-  g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(10, 10, 492, 236);
+  g.fillStyle = '#c4161c'; g.fillRect(0, 0, 768, 256);
+  g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(12, 12, 744, 232);
   // a speaker's horn, drawn
-  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(40, 100); g.lineTo(78, 100); g.lineTo(128, 62); g.lineTo(128, 194); g.lineTo(78, 156); g.lineTo(40, 156); g.closePath(); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(44, 100); g.lineTo(80, 100); g.lineTo(128, 62); g.lineTo(128, 194); g.lineTo(80, 156); g.lineTo(44, 156); g.closePath(); g.fill();
   g.lineWidth = 9; g.strokeStyle = '#fff';
-  for (const r of [36, 62]) { g.beginPath(); g.arc(132, 128, r, -0.7, 0.7); g.stroke(); }
-  g.fillStyle = '#fff'; g.font = '800 74px "Arial Black", Arial, sans-serif'; g.fillText('MEGAFON', 196, 122);
-  g.font = '700 42px Arial, sans-serif'; g.fillText('APASĂ BUTONUL', 200, 192);
+  for (const r of [34, 58]) { g.beginPath(); g.arc(132, 128, r, -0.7, 0.7); g.stroke(); }
+  const fit = (t, font, max, y) => { let px = max; do { g.font = font.replace('#', px); } while (g.measureText(t).width > 528 && (px -= 2) > 20); g.fillText(t, 214, y); };
+  fit('MEGAFON', '800 #px "Arial Black", Arial, sans-serif', 104, 132);
+  fit('APASĂ BUTONUL', '700 #px Arial, sans-serif', 58, 210);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
@@ -91,8 +92,8 @@ export class Megafon {
     add(new THREE.SphereGeometry(0.022, 16, 10).translate(bx, bh + 0.17, 0), this.lampM, false);
     // the sign, on the pole over the box (lit a little: read at night too)
     const sTex = signTex();
-    add(new THREE.PlaneGeometry(0.36, 0.18).rotateY(Math.PI / 2).translate(face(bh + 0.4) + 0.012, bh + 0.4, 0), new THREE.MeshStandardMaterial({ map: sTex, emissive: 0xffffff, emissiveMap: sTex, emissiveIntensity: 0.35, roughness: 0.6 }), false);
-    add(new THREE.BoxGeometry(0.01, 0.2, 0.38).translate(face(bh + 0.4) + 0.005, bh + 0.4, 0), metal, false);
+    add(new THREE.PlaneGeometry(0.48, 0.16).rotateY(Math.PI / 2).translate(face(bh + 0.4) + 0.012, bh + 0.4, 0), new THREE.MeshStandardMaterial({ map: sTex, emissive: 0xffffff, emissiveMap: sTex, emissiveIntensity: 0.35, roughness: 0.6 }), false);
+    add(new THREE.BoxGeometry(0.01, 0.18, 0.5).translate(face(bh + 0.4) + 0.005, bh + 0.4, 0), metal, false);
     // ---- the horn up the pole: a re-entrant horn speaker (its mouth 42 cm across), its driver, a bracket; aimed at the
     // road and a little down; the cable down the pole to the box
     const hh = 6.2, hf = face(hh);
@@ -105,7 +106,14 @@ export class Megafon {
     drv.castShadow = true; horn.add(drv);
     add(new THREE.BoxGeometry(0.2, 0.04, 0.05).translate(hf + 0.08, hh - 0.05, 0), metal);
     add(new THREE.BoxGeometry(0.02, 0.2, 0.06).translate(hf + 0.01, hh - 0.05, 0), metal);
-    add(new THREE.CylinderGeometry(0.007, 0.007, hh - bh - 0.2, 6).translate(face(bh + 0.2) + 0.01, (hh + bh + 0.2) / 2 - 0.05, 0.05), new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.7 }), false);   // (clear of the pole's face down its length: it tapers)
+    // the cable: out of the box's side, up the pole's side face (clear of it as it tapers, under the straps), along
+    // the bracket to the driver - not across the sign
+    const zc = (h) => -(face(h) + 0.009);
+    const cable = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(bx - 0.02, bh + 0.08, -0.113), new THREE.Vector3(0.03, bh + 0.1, zc(bh + 0.1)), new THREE.Vector3(0, bh + 0.3, zc(bh + 0.3)),
+      new THREE.Vector3(0, hh - 0.3, zc(hh - 0.3)), new THREE.Vector3(0.05, hh - 0.1, zc(hh - 0.1)), new THREE.Vector3(hf + 0.13, hh - 0.075, -0.03),
+    ], false, 'centripetal');
+    add(new THREE.TubeGeometry(cable, 120, 0.007, 6, false), new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.7 }), false);
     grp.updateMatrixWorld(true);
     // where the sound comes from and where it is aimed (world)
     this.mouth = new THREE.Vector3(0.48, 0, 0).applyMatrix4(horn.matrixWorld);
@@ -173,7 +181,7 @@ export class Megafon {
     const t = ctx.currentTime, tc = now ? 0.01 : 0.08;
     this.g.gain.setTargetAtTime(0.85 * k, t, tc);
     if (this.pan) { const r = this._r.set(1, 0, 0).applyQuaternion(cam.quaternion); this.pan.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, -(r.x * dx + r.y * dy + r.z * dz) / d)), t, tc); }
-    this.air.frequency.setTargetAtTime(2500 + 6500 * Math.exp(-d / 220), t, 0.2);
+    this.air.frequency.setTargetAtTime((2500 + 6500 * Math.exp(-d / 220)) * (this.muffle < 1 ? 0.35 : 1), t, 0.2);   // (through a car's or the bunker's walls: the highs go first)
   }
   // every frame: the button's glow (a slow pulse; quick while it plays), the lamp, the sound's mix
   update(dt, camera, opts = {}) {
