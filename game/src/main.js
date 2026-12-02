@@ -12,6 +12,7 @@ import { FloodWater } from './floodwater.js';
 import { Bunker, FOOT, BK_LAYER } from './bunker.js';
 import { System } from './system.js';
 import { CCTV } from './cctv.js';
+import { Megafon } from './megafon.js';
 import { addHillClear } from './geo/hillwood.js';
 import { SnowTrail } from './snowtrail.js';
 import { SnowProbe, SnowPack } from './snowprobe.js';
@@ -818,6 +819,9 @@ async function main() {
       world.unders.push((x, z, ref) => bunker.groundAt(x, z, ref));
     }
   }
+  // (V129) the loudspeaker on the pole by the road through the wood, at the user's pin: its button plays their sound
+  const megafon = new Megafon(scene, audio, 'assets/audio/megafon.mp3');
+  megafon.onError = (m) => hud.toast(m, 5);
   // multiplayer (alpha): the friend in this world (net.js: the room; remote.js: their figure, their car, their name)
   const mp = new Net(), others = new RemotePlayers(scene, vehicles);
   // (V94) the autotuner on the veranda's steps, and the tunes the cars were left with (tuner.js)
@@ -1962,12 +1966,13 @@ async function main() {
         const sg = !dog && !fire && !player.noclip ? shedGun() : null;
         let rc = null;
         const gunP = player.noclip ? null : glock?.pickup(camera, input);
-        let tunP = null, bkP = null;
+        let tunP = null, bkP = null, mgP = null;
         if (gunP === '') hud.toast('Ai luat Glock 18-ul: clic stânga trage, clic dreapta ochește, R reîncarcă, X automat / foc cu foc, Q îl pui deoparte. Modul shooter: Shift de două ori - sprint tactic, C din fugă - alunecare (de două ori: pe spate), V cu clic dreapta (sau Z) - Tac-Stance, V - lovitură, I - inspectezi. Poligonul e pe pajiștea de lângă cruce', 9);
         else if (gunP) prompt = gunP;
         else if ((tunP = player.noclip ? null : tuner.pickup(camera, input, dog)) === '') hud.toast('Ai luat autotunerul. Urcă la volanul oricărei mașini, oprește-o și apasă U: laptopul îi citește ECU-ul, îi modifici hărțile și i le scrii înapoi', 8);
         else if (tunP) prompt = tunP;
         else if ((bkP = player.noclip || !bunker ? null : bunker.interact(camera, input, player, openSystem)) !== null) { if (bkP) prompt = bkP; }
+        else if ((mgP = player.noclip ? null : megafon.interact(camera, input, player)) !== null) { if (mgP) prompt = mgP; }
         else if (player.sup && player.sup.up < 0) prompt = 'Space / C — te ridici';
         else if (dog) {
           prompt = 'E — mângâie câinele';
@@ -2048,6 +2053,7 @@ async function main() {
       if (bunker) bunker.update(dt, { camera, player, mains: relayLm ? !!(relayLm.state.IG && relayLm.state.L2) : true, draw: (n, g, w, h) => veghe.drawScreen(n, g, w, h), clock: veghe.clock() });
       if (bunker?.built && !camsMade) { makeCams(); veghe.setup(); }
       veghe.update(dt);
+      megafon.update(dt, camera, { muffle: bunker?.inside ? 0.04 : mode === 'car' ? 0.5 : 1 });
       // the video wall: its eight cameras drawn in turn (each about once a second) while the post's rooms can be seen
       if (camsMade && bunker.rooms?.visible && (wallT += dt) > 0.13) {
         wallT = 0;
@@ -2578,7 +2584,7 @@ async function main() {
   }
 
   // automated test hooks (used by tools/test.mjs)
-  window.__game = { pond, flood, bunker, veghe, cctv, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
+  window.__game = { pond, flood, bunker, veghe, cctv, megafon, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
 }
 
 main().catch((e) => {
