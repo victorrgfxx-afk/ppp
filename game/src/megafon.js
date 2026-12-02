@@ -98,9 +98,13 @@ export class Megafon {
     // road and a little down; the cable down the pole to the box
     const hh = 6.2, hf = face(hh);
     const horn = new THREE.Group(); horn.position.set(hf + 0.16, hh, 0); horn.rotation.z = -0.17; grp.add(horn);
-    const hornM = new THREE.MeshStandardMaterial({ color: 0xe2e0d8, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide });
+    const hornM = new THREE.MeshStandardMaterial({ color: 0xe2e0d8, roughness: 0.55, metalness: 0.15 });
     const cone = new THREE.CylinderGeometry(0.21, 0.05, 0.42, 32, 1, true); cone.rotateZ(-Math.PI / 2); cone.translate(0.27, 0, 0);
     const hm = new THREE.Mesh(cone, hornM); hm.castShadow = hm.receiveShadow = true; horn.add(hm);
+    // its inside a shade darker and, down the throat, the driver's dark phase plug: from the road it reads as a horn,
+    // not a white disc
+    const hi = new THREE.Mesh(cone, new THREE.MeshStandardMaterial({ color: 0x8e8f8b, roughness: 0.7, metalness: 0.1, side: THREE.BackSide })); hi.receiveShadow = true; horn.add(hi);
+    horn.add(new THREE.Mesh(new THREE.CircleGeometry(0.05, 24).rotateY(Math.PI / 2).translate(0.065, 0, 0), new THREE.MeshStandardMaterial({ color: 0x232426, roughness: 0.6 })));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.012, 8, 48).rotateY(Math.PI / 2).translate(0.48, 0, 0), hornM); horn.add(rim);
     const drv = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.13, 24).rotateZ(-Math.PI / 2).translate(0.0, 0, 0), new THREE.MeshStandardMaterial({ color: 0x3c3f44, roughness: 0.5, metalness: 0.4 }));
     drv.castShadow = true; horn.add(drv);
