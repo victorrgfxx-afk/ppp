@@ -893,6 +893,10 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
       * vine din stânga sau din dreapta, după cum stai;
       * are un ecou de la dealuri, la 0,42 s;
     * din mașină se aude mai încet și înfundat (fără înalte), din buncăr aproape deloc.
+  * **Testat în joc** (Chromium headless, Web Audio pornit, sunetul cântând):
+    * stâlpul găsit la 10,7 m de pin; E arată „E — pornește megafonul”, pornește sunetul (30,0 s, stereo, 44,1 kHz), a doua apăsare îl oprește;
+    * câștigul: 0,60 lângă buton; 0,35 la 20 m în fața pâlniei și 0,10 la 20 m în spatele ei (−10,7 dB); 0,05 la 120 m, unde aerul taie înaltele de la 8,9 kHz la 6,2 kHz;
+    * întors cu umărul spre stâlp, sunetul trece într-o parte (balans 0,85).
 * **Postul 7 devine un centru de operațiuni modern, cu sistemul VEGHE (V128)** (`src/bunker.js`, `src/system.js`, `src/netsim.js`, `src/cctv.js`, `src/main.js`; scos: `src/laptop.js`):
   * **Intrarea:**
     * rămâne cea din V126: trapa de lângă Maybach (E), puțul cu scară și sasul;
