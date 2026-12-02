@@ -863,10 +863,11 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * drumurile (panglicile) se scriu direct în `Float32Array` de mărimea exactă;
     * buclele rulate de milioane de ori (punct în poligon, distanța la drum) nu mai creează obiecte la fiecare pas.
   * **Măsurat** (Chromium headless, aceeași hartă; heap-ul V8 citit prin CDP `Runtime.getHeapUsage` în timpul încărcării):
-    * vârful heap-ului V8 pe „Medie”: **3.248 MB → 566 MB**; buffer-ele geometriei rămân ~1,7 GB, dar acelea nu intră în limită;
+    * vârful heap-ului V8 pe „Medie”: **3.248 MB → 566 MB**; pe „Înaltă”: **3.365 MB → 579 MB**; pe „Ultra” (doar codul nou): 692 MB;
+    * buffer-ele geometriei (1,7–2,5 GB, după calitate) nu intră în limita heap-ului;
     * cu limita de 2 GB (ca pe un PC cu 4 GB RAM): **codul vechi cade** („Target crashed”, după 45 s), **codul nou se încarcă**;
     * memoria procesului paginii, la vârf: 3.704 → 3.433 MB.
-  * **Aceeași hartă:** toate cele 4.372 de plase ale hărții, comparate bit cu bit (poziții, normale, UV, culori): identice.
+  * **Aceeași hartă:** toate plasele hărții (4.372 pe „Medie”, 4.400 pe „Înaltă”), comparate bit cu bit (poziții, normale, UV, culori): identice.
 * **Megafonul de pe stâlpul din pădure, cu butonul lui (V129)** (`src/megafon.js` și `assets/audio/megafon.mp3` noi; `src/main.js`):
   * **Unde:**
     * pe drumul prin pădure, la ~3 km de casă, la pinul tău (45.112388 N, 25.689594 E);
