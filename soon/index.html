@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050806">
+<title>soon...</title>
+<link rel="preload" as="image" href="frames/001.webp">
+<link rel="preload" as="font" type="font/woff2" href="instrument-serif-italic.woff2" crossorigin>
+<style>
+/*
+VOICE: quiet, cinematic teaser: one thing happens, then one word.
+IDEA: a film you crank by hand; scroll is the crank, the last frame holds the title card.
+PICTURE: the brush-stroke clip itself, full-bleed on a fixed canvas, 240 frames scrubbed by scroll.
+COLOUR and TYPE: the clip's ink black #050806 and its paper-white stroke #ecebe0; Instrument Serif italic.
+LAYOUT: one fixed stage over an 820vh scroll track; "soon..." centred over the final frame.
+*/
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(instrument-serif-italic.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#050806;--ink:#ecebe0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:italic 400 17px/1.4 'Instrument Serif',Georgia,'Times New Roman',serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.track{height:820vh}
+.stage{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.veil{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(5,8,6,.15),rgba(5,8,6,.8))}
+.grain{position:absolute;inset:-50%;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(5) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-5%,3%)}40%{transform:translate(4%,-6%)}60%{transform:translate(-3%,-2%)}80%{transform:translate(6%,4%)}100%{transform:translate(0,0)}}
+
+.soon{position:fixed;inset:0;margin:0;display:grid;place-items:center;pointer-events:none;font-weight:400;font-size:clamp(72px,21vw,240px);line-height:1;letter-spacing:-.01em;white-space:nowrap;text-shadow:0 0 .4em rgba(236,235,224,.16)}
+.soon .w span{--r:0;display:inline-block;opacity:var(--r);filter:blur(calc((1 - var(--r)) * 14px));transform:translateY(calc((1 - var(--r)) * .18em))}
+.soon.live .w span{filter:none}
+.soon.live .dot{animation:breathe 1.8s ease-in-out infinite}
+.soon.live .dot:nth-child(6){animation-delay:.25s}
+.soon.live .dot:nth-child(7){animation-delay:.5s}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.18}}
+
+.hint{position:fixed;left:50%;bottom:clamp(28px,7vh,64px);transform:translateX(-50%);display:grid;justify-items:center;gap:14px;font-size:18px;opacity:.8;transition:opacity .7s ease;pointer-events:none}
+.hint i{width:1px;height:46px;background:linear-gradient(var(--ink),rgba(236,235,224,0));animation:drip 2s cubic-bezier(.65,0,.25,1) infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}50.01%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.hint.gone{opacity:0}
+
+.bar{position:fixed;left:0;right:0;bottom:0;height:2px;background:rgba(236,235,224,.06);pointer-events:none}
+.bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0)}
+.bar .buf{background:rgba(236,235,224,.16);transition:transform .3s ease}
+.bar .pos{background:rgba(236,235,224,.75)}
+
+@media (prefers-reduced-motion:reduce){.grain,.hint i,.soon.live .dot{animation:none}}
+</style>
+<noscript><style>.soon .w span{opacity:1;filter:none;transform:none}.hint,.bar{display:none}</style></noscript>
+</head>
+<body>
+<div class="stage" aria-hidden="true">
+  <canvas id="cv"></canvas>
+  <div class="veil" id="veil"></div>
+  <div class="grain"></div>
+</div>
+
+<main class="track" id="track"></main>
+
+<h1 class="soon" id="soon" aria-label="soon...">
+  <span class="w" aria-hidden="true"><span>s</span><span>o</span><span>o</span><span>n</span><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></span>
+</h1>
+
+<div class="hint" id="hint" aria-hidden="true"><span>scroll</span><i></i></div>
+<div class="bar" aria-hidden="true"><i class="buf" id="buf"></i><i class="pos" id="pos"></i></div>
+
+<script>
+{
+  // Clip: 1024x576, 24 fps, 10 s = 240 frames, exported as frames/001.webp ... frames/240.webp
+  const N = 240, FW = 1024, FH = 576, BG = '#050806', BG0 = 'rgba(5,8,6,0)';
+  const VIDEO_END = 0.84;            // share of the scroll the clip takes
+  const SOON_A = 0.87, SOON_B = 0.985; // share of the scroll that writes "soon..."
+  const MAX_ZOOM = 1.8;              // on tall screens: crop at most this much past "contain"
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d', { alpha: false });
+  const soon = document.getElementById('soon');
+  const chars = [...soon.querySelectorAll('.w span')];
+  const veil = document.getElementById('veil');
+  const hint = document.getElementById('hint');
+  const buf = document.getElementById('buf');
+  const pos = document.getElementById('pos');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const easeOut = r => 1 - (1 - r) ** 3;
+  const src = i => 'frames/' + String(i + 1).padStart(3, '0') + '.webp';
+
+  /* ---------- loading: coarse to fine, so scrubbing works before everything arrives ---------- */
+  const frames = new Array(N);
+  const order = [0, N - 1];
+  const queued = new Uint8Array(N); queued[0] = queued[N - 1] = 1;
+  for (const step of [24, 8, 4, 2, 1]) for (let i = 0; i < N; i += step) if (!queued[i]) { queued[i] = 1; order.push(i); }
+
+  let next = 0, active = 0, settled = 0;
+  function pump() {
+    while (active < 8 && next < order.length) load(order[next++]);
+  }
+  function load(i) {
+    active++;
+    const img = new Image();
+    img.decoding = 'async';
+    let finished = false;
+    const done = ok => {
+      if (finished) return; finished = true;
+      active--; settled++;
+      if (ok) frames[i] = img;
+      buf.style.transform = 'scaleX(' + (settled / N) + ')';
+      if (ok) paint();
+      pump();
+    };
+    img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => done(true));
+    img.onerror = () => done(false);
+    img.src = src(i);
+  }
+
+  /* ---------- drawing ---------- */
+  let want = 0, drawn = -1;
+  function nearest(i) {
+    for (let d = 0; d < N; d++) {
+      if (i - d >= 0 && frames[i - d]) return i - d;
+      if (i + d < N && frames[i + d]) return i + d;
+    }
+    return -1;
+  }
+  // eased fade from page colour to clear; the rect starts 2px outside the picture so no seam shows
+  function fade(x0, y0, x1, y1, rx, ry, rw, rh) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, BG); g.addColorStop(0.3, 'rgba(5,8,6,.78)'); g.addColorStop(0.65, 'rgba(5,8,6,.3)'); g.addColorStop(1, BG0);
+    ctx.fillStyle = g; ctx.fillRect(rx, ry, rw, rh);
+  }
+  function paint(force) {
+    const i = nearest(want);
+    if (i < 0 || (i === drawn && !force)) return;
+    drawn = i;
+    const cw = cv.width, ch = cv.height;
+    if (!cw || !ch) return;
+    const cover = Math.max(cw / FW, ch / FH), contain = Math.min(cw / FW, ch / FH);
+    const s = Math.min(cover, contain * MAX_ZOOM);
+    const w = Math.round(FW * s), h = Math.round(FH * s), x = Math.round((cw - w) / 2), y = Math.round((ch - h) / 2);
+    if (x > 0 || y > 0) { ctx.fillStyle = BG; ctx.fillRect(0, 0, cw, ch); }
+    ctx.drawImage(frames[i], x, y, w, h);
+    // melt the picture's edges into the page when it does not fill the screen
+    if (y > 0) { const f = Math.round(h * 0.34); fade(0, y, 0, y + f, 0, y - 2, cw, f + 2); fade(0, y + h, 0, y + h - f, 0, y + h - f, cw, f + 2); }
+    if (x > 0) { const f = Math.round(w * 0.14); fade(x, 0, x + f, 0, x - 2, 0, f + 2, ch); fade(x + w, 0, x + w - f, 0, x + w - f, 0, f + 2, ch); }
+  }
+
+  /* ---------- scroll -> smoothed progress -> frame + text ---------- */
+  let target = 0, cur = -1, raf = 0, last = 0, lastT = -1;
+  function readScroll() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    target = max > 0 ? clamp(scrollY / max) : 0;
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+  function tick(now) {
+    raf = 0;
+    const dt = Math.min(64, now - last); last = now;
+    const k = reduce.matches || cur < 0 ? 1 : 1 - Math.pow(0.8, dt / 16.67);
+    cur = cur < 0 ? target : cur + (target - cur) * k;
+    if (Math.abs(target - cur) < 1e-4) cur = target;
+    render();
+    if (cur !== target) raf = requestAnimationFrame(tick);
+  }
+  function render() {
+    const v = clamp(cur / VIDEO_END);
+    want = Math.round(v * (N - 1));
+    paint();
+    pos.style.transform = 'scaleX(' + v.toFixed(4) + ')';
+    hint.classList.toggle('gone', cur > 0.012);
+
+    const t = clamp((cur - SOON_A) / (SOON_B - SOON_A));
+    if (t === lastT) return;
+    lastT = t;
+    const DUR = 0.4, STAG = (1 - DUR) / (chars.length - 1);
+    chars.forEach((el, i) => el.style.setProperty('--r', easeOut(clamp((t - i * STAG) / DUR)).toFixed(3)));
+    soon.classList.toggle('live', t >= 1);
+    veil.style.opacity = (t * 0.6).toFixed(3);
+    pos.parentNode.style.opacity = (1 - t).toFixed(3);
+  }
+
+  function size() {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+    if (cv.width !== w || cv.height !== h) {
+      cv.width = w; cv.height = h;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      paint(true);
+    }
+    readScroll();
+  }
+  const ro = new ResizeObserver(size);
+  ro.observe(cv);
+  addEventListener('scroll', readScroll, { passive: true });
+  size();
+  pump();
+}
+</script>
+</body>
+</html>
