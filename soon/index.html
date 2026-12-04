@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#050806">
+<meta name="theme-color" content="#020303">
 <title>soon...</title>
 <link rel="preload" as="image" href="frames/001.webp">
 <link rel="preload" as="font" type="font/woff2" href="instrument-serif-italic.woff2" crossorigin>
@@ -11,23 +11,21 @@
 /*
 VOICE: quiet, cinematic teaser: one thing happens, then one word.
 IDEA: a film you crank by hand; scroll is the crank, the last frame holds the title card.
-PICTURE: the brush-stroke clip itself, full-bleed on a fixed canvas, 240 frames scrubbed by scroll.
-COLOUR and TYPE: the clip's ink black #050806 and its paper-white stroke #ecebe0; Instrument Serif italic.
+PICTURE: the brush-stroke clip itself, always full screen, 240 frames (upscaled to 1080p) scrubbed by scroll.
+COLOUR and TYPE: the clip's ink black #020303 and its paper-white stroke #ecebe0; Instrument Serif italic.
 LAYOUT: one fixed stage over an 820vh scroll track; "soon..." centred over the final frame.
 */
 @font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(instrument-serif-italic.woff2) format('woff2')}
-:root{color-scheme:dark;--bg:#050806;--ink:#ecebe0}
+:root{color-scheme:dark;--bg:#020303;--ink:#ecebe0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:italic 400 17px/1.4 'Instrument Serif',Georgia,'Times New Roman',serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .track{height:820vh}
 .stage{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.veil{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(5,8,6,.15),rgba(5,8,6,.8))}
-.grain{position:absolute;inset:-50%;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(5) infinite}
-@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-5%,3%)}40%{transform:translate(4%,-6%)}60%{transform:translate(-3%,-2%)}80%{transform:translate(6%,4%)}100%{transform:translate(0,0)}}
+.veil{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(2,3,3,.1),rgba(2,3,3,.75))}
 
-.soon{position:fixed;inset:0;margin:0;display:grid;place-items:center;pointer-events:none;font-weight:400;font-size:clamp(72px,21vw,240px);line-height:1;letter-spacing:-.01em;white-space:nowrap;text-shadow:0 0 .4em rgba(236,235,224,.16)}
+.soon{position:fixed;inset:0;margin:0;display:grid;place-items:center;pointer-events:none;font-weight:400;font-size:clamp(34px,6.5vw,96px);line-height:1;letter-spacing:-.01em;white-space:nowrap;text-shadow:0 0 .4em rgba(236,235,224,.16)}
 .soon .w span{--r:0;display:inline-block;opacity:var(--r);filter:blur(calc((1 - var(--r)) * 14px));transform:translateY(calc((1 - var(--r)) * .18em))}
 .soon.live .w span{filter:none}
 .soon.live .dot{animation:breathe 1.8s ease-in-out infinite}
@@ -45,7 +43,7 @@ body{font:italic 400 17px/1.4 'Instrument Serif',Georgia,'Times New Roman',serif
 .bar .buf{background:rgba(236,235,224,.16);transition:transform .3s ease}
 .bar .pos{background:rgba(236,235,224,.75)}
 
-@media (prefers-reduced-motion:reduce){.grain,.hint i,.soon.live .dot{animation:none}}
+@media (prefers-reduced-motion:reduce){.hint i,.soon.live .dot{animation:none}}
 </style>
 <noscript><style>.soon .w span{opacity:1;filter:none;transform:none}.hint,.bar{display:none}</style></noscript>
 </head>
@@ -53,7 +51,6 @@ body{font:italic 400 17px/1.4 'Instrument Serif',Georgia,'Times New Roman',serif
 <div class="stage" aria-hidden="true">
   <canvas id="cv"></canvas>
   <div class="veil" id="veil"></div>
-  <div class="grain"></div>
 </div>
 
 <main class="track" id="track"></main>
@@ -67,11 +64,13 @@ body{font:italic 400 17px/1.4 'Instrument Serif',Georgia,'Times New Roman',serif
 
 <script>
 {
-  // Clip: 1024x576, 24 fps, 10 s = 240 frames, exported as frames/001.webp ... frames/240.webp
-  const N = 240, FW = 1024, FH = 576, BG = '#050806', BG0 = 'rgba(5,8,6,0)';
+  // Clip: 24 fps, 10 s = 240 frames, upscaled to 1920x1080 and exported as frames/001.webp ... frames/240.webp
+  const N = 240, FW = 1920, FH = 1080;
   const VIDEO_END = 0.84;            // share of the scroll the clip takes
   const SOON_A = 0.87, SOON_B = 0.985; // share of the scroll that writes "soon..."
-  const MAX_ZOOM = 1.8;              // on tall screens: crop at most this much past "contain"
+  // where the brushwork sits in each frame (0..1, smoothed); tall screens pan to follow it
+  const FX = [.500,.500,.500,.500,.500,.500,.499,.499,.498,.498,.497,.495,.493,.491,.488,.484,.480,.475,.469,.462,.454,.446,.438,.429,.420,.411,.403,.396,.389,.383,.378,.374,.371,.369,.368,.368,.369,.369,.371,.372,.374,.376,.378,.379,.381,.383,.385,.387,.390,.392,.394,.397,.399,.402,.404,.407,.410,.413,.415,.418,.421,.424,.427,.430,.432,.435,.438,.440,.443,.445,.447,.450,.452,.454,.457,.459,.461,.463,.465,.467,.469,.471,.472,.474,.475,.476,.477,.478,.479,.479,.479,.480,.480,.480,.480,.480,.480,.480,.480,.480,.480,.481,.481,.482,.482,.483,.483,.484,.484,.485,.485,.485,.485,.486,.486,.486,.486,.486,.486,.485,.485,.485,.486,.486,.486,.486,.487,.487,.488,.488,.489,.490,.490,.491,.492,.493,.495,.496,.497,.499,.500,.502,.503,.505,.507,.508,.510,.512,.514,.516,.518,.520,.522,.524,.525,.527,.528,.529,.530,.531,.532,.532,.532,.532,.531,.530,.529,.527,.525,.522,.519,.516,.513,.509,.504,.500,.495,.490,.484,.479,.474,.469,.464,.459,.455,.452,.449,.446,.445,.444,.445,.446,.448,.452,.455,.460,.465,.470,.475,.480,.485,.489,.493,.496,.498,.500,.500,.500,.500,.498,.497,.495,.493,.491,.488,.485,.482,.479,.476,.472,.469,.466,.464,.463,.462,.463,.465,.468,.471,.475,.479,.483,.487,.489,.490,.490,.489,.486,.482,.477];
+  const FY = [.500,.500,.500,.500,.500,.500,.499,.499,.499,.498,.497,.496,.495,.493,.490,.488,.485,.481,.478,.474,.470,.466,.462,.459,.457,.456,.456,.457,.460,.464,.470,.476,.484,.493,.502,.511,.520,.529,.537,.544,.549,.554,.557,.559,.559,.558,.556,.552,.548,.542,.536,.529,.522,.515,.507,.500,.493,.487,.481,.476,.471,.467,.464,.461,.459,.458,.457,.457,.457,.457,.458,.460,.462,.464,.466,.468,.471,.473,.475,.477,.480,.481,.483,.485,.486,.487,.488,.489,.489,.489,.489,.489,.489,.489,.489,.489,.488,.488,.488,.488,.488,.489,.489,.490,.491,.492,.492,.493,.494,.495,.496,.496,.497,.497,.497,.497,.497,.496,.496,.496,.495,.495,.495,.494,.494,.494,.493,.493,.493,.492,.492,.492,.492,.492,.492,.492,.492,.492,.492,.492,.493,.493,.493,.494,.494,.495,.495,.496,.496,.497,.497,.498,.498,.499,.499,.500,.500,.500,.501,.501,.501,.502,.502,.502,.502,.501,.501,.501,.500,.499,.498,.497,.495,.494,.492,.490,.488,.485,.483,.481,.478,.476,.473,.470,.468,.466,.463,.461,.459,.458,.456,.455,.454,.453,.453,.453,.454,.455,.456,.458,.460,.462,.465,.467,.470,.473,.476,.478,.481,.483,.485,.487,.489,.490,.491,.492,.492,.493,.493,.494,.495,.496,.498,.500,.504,.509,.514,.521,.529,.538,.547,.557,.568,.578,.588,.598,.607,.615,.622,.628];
 
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d', { alpha: false });
@@ -124,26 +123,20 @@ body{font:italic 400 17px/1.4 'Instrument Serif',Georgia,'Times New Roman',serif
     }
     return -1;
   }
-  // eased fade from page colour to clear; the rect starts 2px outside the picture so no seam shows
-  function fade(x0, y0, x1, y1, rx, ry, rw, rh) {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, BG); g.addColorStop(0.3, 'rgba(5,8,6,.78)'); g.addColorStop(0.65, 'rgba(5,8,6,.3)'); g.addColorStop(1, BG0);
-    ctx.fillStyle = g; ctx.fillRect(rx, ry, rw, rh);
-  }
   function paint(force) {
     const i = nearest(want);
     if (i < 0 || (i === drawn && !force)) return;
     drawn = i;
     const cw = cv.width, ch = cv.height;
     if (!cw || !ch) return;
-    const cover = Math.max(cw / FW, ch / FH), contain = Math.min(cw / FW, ch / FH);
-    const s = Math.min(cover, contain * MAX_ZOOM);
-    const w = Math.round(FW * s), h = Math.round(FH * s), x = Math.round((cw - w) / 2), y = Math.round((ch - h) / 2);
-    if (x > 0 || y > 0) { ctx.fillStyle = BG; ctx.fillRect(0, 0, cw, ch); }
-    ctx.drawImage(frames[i], x, y, w, h);
-    // melt the picture's edges into the page when it does not fill the screen
-    if (y > 0) { const f = Math.round(h * 0.34); fade(0, y, 0, y + f, 0, y - 2, cw, f + 2); fade(0, y + h, 0, y + h - f, 0, y + h - f, cw, f + 2); }
-    if (x > 0) { const f = Math.round(w * 0.14); fade(x, 0, x + f, 0, x - 2, 0, f + 2, ch); fade(x + w, 0, x + w - f, 0, x + w - f, 0, f + 2, ch); }
+    // always fill the screen; where the screen crops a lot (phones, tall panes), follow the brushwork
+    const s = Math.max(cw / FW, ch / FH);
+    const w = Math.ceil(FW * s), h = Math.ceil(FH * s);
+    const cx = (cw - w) / 2, cy = (ch - h) / 2;
+    const kx = clamp((0.85 - cw / w) / 0.35), ky = clamp((0.85 - ch / h) / 0.35);
+    const fx = Math.min(0, Math.max(cw - w, cw / 2 - FX[i] * w));
+    const fy = Math.min(0, Math.max(ch - h, ch / 2 - FY[i] * h));
+    ctx.drawImage(frames[i], Math.round(cx + (fx - cx) * kx), Math.round(cy + (fy - cy) * ky), w, h);
   }
 
   /* ---------- scroll -> smoothed progress -> frame + text ---------- */
@@ -175,12 +168,12 @@ body{font:italic 400 17px/1.4 'Instrument Serif',Georgia,'Times New Roman',serif
     const DUR = 0.4, STAG = (1 - DUR) / (chars.length - 1);
     chars.forEach((el, i) => el.style.setProperty('--r', easeOut(clamp((t - i * STAG) / DUR)).toFixed(3)));
     soon.classList.toggle('live', t >= 1);
-    veil.style.opacity = (t * 0.6).toFixed(3);
+    veil.style.opacity = (t * 0.5).toFixed(3);
     pos.parentNode.style.opacity = (1 - t).toFixed(3);
   }
 
   function size() {
-    const d = Math.min(window.devicePixelRatio || 1, 2);
+    const d = Math.min(window.devicePixelRatio || 1, 3);
     const w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) {
       cv.width = w; cv.height = h;
