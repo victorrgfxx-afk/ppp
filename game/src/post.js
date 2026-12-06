@@ -13,6 +13,7 @@ import { VisionPass } from './vision.js';
 import { TAAPass, TAAJitter } from './taa.js';
 import { HeatShader } from './campfire.js';
 import { EyePass } from './eye.js';
+import { DarkPass } from './darkworld/darkpass.js';
 
 // the depth the scene pass has just drawn (the composer's two buffers take turns: whichever it was this frame)
 // (hooks: passes further on that need the scene as the scene pass leaves it - its depth, its sky - take it here, before
@@ -666,8 +667,9 @@ class SideView {
       rp.clear = false; rp.clearDepth = true;
       comp.addPass(rp);
     } else comp.addPass(new RenderPass(scene, this.cam));
+    let tap = null;
     if (this.taa) {
-      const tap = new DepthTap();
+      tap = new DepthTap();
       comp.addPass(tap);
       this.taa.attach(tap, this.far);
       comp.addPass(nanGuard());
@@ -678,6 +680,9 @@ class SideView {
     this.grade = new ShaderPass(new THREE.ShaderMaterial({ vertexShader: GradeShader.vertexShader, fragmentShader: GradeShader.fragmentShader,
       uniforms: { tDiffuse: { value: null }, uTime: gradeU.uTime, uRes: { value: new THREE.Vector2(1, 1) }, uGrain: { value: 0 }, uVig: { value: 0 }, uCold: gradeU.uCold, uFrost: { value: 0 } } }));
     comp.addPass(this.grade);
+    // (V130) the dark world in the side views as in the middle one (createComposer: setDark)
+    this.dark = new DarkPass(this.cam, tap);
+    comp.addPass(this.dark);
   }
   setSize(w, h) { this.composer.setSize(w, h); this.grade.uniforms.uRes.value.set(w, h); }
   place(main, rig) {
@@ -697,7 +702,7 @@ class SideView {
     this.composer.render(0);
   }
   get texture() { return this.composer.readBuffer.texture; }
-  dispose() { this.composer.renderTarget1.dispose(); this.composer.renderTarget2.dispose(); this.taa?.dispose(); }
+  dispose() { this.composer.renderTarget1.dispose(); this.composer.renderTarget2.dispose(); this.taa?.dispose(); this.dark.dispose(); }
 }
 class LensPass extends Pass {
   constructor() {
@@ -882,6 +887,11 @@ export function createComposer(renderer, scene, camera, q, farScene = null) {
   if (cas) { cas.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); composer.addPass(cas); }
   const grade = new ShaderPass(GradeShader);
   composer.addPass(grade);
+  // (V130) the dark world (darkworld/): the same scene restyled where the eye looks into that world - through the
+  // portal's opening from this world, everywhere but through it from that one. Off - no cost - while it cannot show
+  // (setDark); after the grade (display-referred colour), before the lens (the scene's own projection)
+  const dark = new DarkPass(camera, tap);
+  composer.addPass(dark);
   // the enhanced field of view: the last pass, from the picture drawn wider (and larger) to the screen
   const lens = new LensPass();
   lens.camera = camera;
@@ -932,7 +942,10 @@ export function createComposer(renderer, scene, camera, q, farScene = null) {
     if (Math.abs(pr - renderer.getPixelRatio()) > 1e-3) renderer.setPixelRatio(pr);
     if (force || cw !== sizeW || ch !== sizeH) setComposerSize(cw, ch);
     if (R) {
-      lens.sides ??= [new SideView(renderer, scene, farScene, -1, taa, grade.uniforms), new SideView(renderer, scene, farScene, 1, taa, grade.uniforms)];
+      if (!lens.sides) {
+        lens.sides = [new SideView(renderer, scene, farScene, -1, taa, grade.uniforms), new SideView(renderer, scene, farScene, 1, taa, grade.uniforms)];
+        for (const v of lens.sides) v.dark.setActive(darkOn);
+      }
       const sw = cl(fc * (R.x1 - R.x0) * s), sh = cl(2 * fc * R.y1 * s);
       for (const v of lens.sides) { v.setSize(sw, sh); v.valid = false; }
     }
@@ -1014,9 +1027,17 @@ export function createComposer(renderer, scene, camera, q, farScene = null) {
     seeCam.updateMatrixWorld();
     return seeCam;
   };
+  // (V130) the dark world's pass on or off, in the middle view and the GoPro's side views alike
+  let darkOn = false;
+  const setDark = (on) => {
+    on = !!on;
+    if (on === darkOn) return;
+    darkOn = on; dark.setActive(on);
+    for (const v of lens.sides ?? []) v.dark.setActive(on);
+  };
   // the anti-aliasing on or off (the menu): SMAA while TAA is off, the sharpening with TAA
   const setTAA = (on) => { if (!taa) return; taa.enabled = on; if (smaa) smaa.enabled = !on; if (cas) cas.enabled = on; };
-  return { composer, grade, gtao, bloom, smaa, ssr, aerial, shafts, cine, shield, vision, eye, taa, heat, cas, lens, setTAA, setSize, setLens, setGoPro, setGoProLens, setGoProScale, goproFrame, get scale() { return scale; },
+  return { composer, grade, gtao, bloom, smaa, ssr, aerial, shafts, cine, shield, vision, eye, taa, heat, cas, lens, dark, setDark, get darkOn() { return darkOn; }, setTAA, setSize, setLens, setGoPro, setGoProLens, setGoProScale, goproFrame, get scale() { return scale; },
     get viewCam() { return viewCam(); }, get goproLens() { return goproLens; }, get drs() { return DRS[drs]; },
     get goproLevel() { return goproLevel; }, set goproLevel(v) { goproLevel = Math.max(0, Math.min(GOPRO_FRAMES.length - 1, v | 0)); } };
 }

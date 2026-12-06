@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { TEX } from './textures.js';
+import { DW, DW_MASK_GLSL } from './darkworld/state.js';
+import { DW_SKY_GLSL } from './darkworld/darksky.js';
 
 // The sky dome: a blue gradient with the sun's aureole and a cloud layer that is either an even grey deck with a few
 // thinner patches (overcast, like the user's late-September photos) or separate cumulus heaps lit from the sun's side
@@ -14,6 +16,10 @@ void main() {
 }`;
 
 const frag = /* glsl */`
+${DW_MASK_GLSL}
+uniform float uDTime;
+uniform float uDFlash;
+${DW_SKY_GLSL}
 uniform sampler2D uNoise;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
@@ -125,6 +131,9 @@ void main() {
   col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), uEnvDesat * uEnvPass);
   // below horizon: the ground bounce (used by reflections / env map)
   col = mix(uGround, col, smoothstep(-0.06, 0.005, y));
+  // (V130) the dark world's sky where the eye looks into that world (darkworld/state.js) - its own radiance, not
+  // this weather's brightness; never in the environment map's pass (the scene's light stays this world's)
+  if (uEnvPass < 0.5) col = mix(col, dwSky(d, uSunDir, uMoonDir, uNight, uTime, uNoise) / max(uBright, 1e-3), dwDark(cameraPosition, d, 1e9));
   gl_FragColor = vec4(col * uBright, 1.0);
 }`;
 
@@ -147,6 +156,7 @@ export function createSky() {
       uNight: { value: 0 }, uHole: { value: 0 }, uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() }, uFlashLoc: { value: 0 },
       uMoonDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonCol: { value: new THREE.Vector3(0.9, 0.92, 1) },
       uVolMap: { value: null }, uVol: { value: 0 },
+      ...DW.uniforms,                                  // (V130: the same objects - darkworld/state.js)
     },
     side: THREE.BackSide, depthWrite: false, fog: false,
   });

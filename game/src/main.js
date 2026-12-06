@@ -13,6 +13,11 @@ import { Bunker, FOOT, BK_LAYER } from './bunker.js';
 import { System } from './system.js';
 import { CCTV } from './cctv.js';
 import { Megafon } from './megafon.js';
+import { DW, setWorld } from './darkworld/state.js';
+import { Portal } from './darkworld/portal.js';
+import { PortalLoading } from './darkworld/loading.js';
+import { Embers } from './darkworld/embers.js';
+import { DarkAudio } from './darkworld/darkaudio.js';
 import { addHillClear } from './geo/hillwood.js';
 import { SnowTrail } from './snowtrail.js';
 import { SnowProbe, SnowPack } from './snowprobe.js';
@@ -822,6 +827,45 @@ async function main() {
   // (V129) the loudspeaker on the pole by the road through the wood, at the user's pin: its button plays their sound
   const megafon = new Megafon(scene, audio, 'assets/audio/megafon.mp3');
   megafon.onError = (m) => hud.toast(m, 5);
+  // (V130) the portal on the hill (45°07'16.1"N 25°41'55.7"E) and the world beyond it: the same map, 1:1, in a dark
+  // fantasy style (darkworld/). One scene drawn once: which world a pixel shows is decided per pixel by whether the eye
+  // looks at it through the opening (state.js). Its arch and opening (portal.js), the look (post.js's dark pass, the
+  // sky's), the embers and ash in that world's air (embers.js), its sound (darkaudio.js), the short loading as you
+  // step through (loading.js)
+  const portal = new Portal(scene);
+  const embers = new Embers(scene, Q.label);
+  const darkAudio = new DarkAudio(audio);
+  const portalLoading = new PortalLoading();
+  portal.onOpen = () => { if (audio.ctx) { darkAudio.attach(); darkAudio.opening(); } };
+  // its place in the menu's views: 24 m in front of the opening, looking at it (portal.js sets the opening's frame)
+  if (!PHOTO_VIEWS.some(v => v.portal)) {
+    const C = DW.uniforms.uDPortalC.value, n = DW.uniforms.uDPortalN.value, L = Math.hypot(n.x, n.z) || 1;
+    PHOTO_VIEWS.push({ portal: true, x: C.x + n.x / L * 24, z: C.z + n.z / L * 24, yaw: Math.atan2(n.x / L, n.z / L), pitch: 0.05, label: 'Portal — portalul spre lumea de dincolo' });
+  }
+  let darkFlashT = 6 + Math.random() * 10, darkFlash = 0, portalHint = false;
+  const _pf = new THREE.Frustum(), _pm = new THREE.Matrix4(), _psph = new THREE.Sphere();
+  // can the opening be seen: open, in the view's frustum, near enough to cover a few pixels (beyond ~1.5 km it is
+  // smaller than two)
+  const portalInView = (cam) => {
+    const R = DW.uniforms.uDPortalR.value;
+    if (R.x <= 0.05) return false;
+    _psph.center.copy(DW.uniforms.uDPortalC.value); _psph.radius = Math.max(R.x, R.y) + 2;
+    if (_psph.center.distanceTo(cam.position) > 1500) return false;
+    cam.updateMatrixWorld();
+    _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    return _pf.setFromProjectionMatrix(_pm).intersectsSphere(_psph);
+  };
+  // stepping through: the whoosh, the loading (the switch itself and the warm-up are its work), a word after
+  const crossPortal = async (toDark) => {
+    if (audio.ctx) { darkAudio.attach(); darkAudio.whoosh(toDark); }
+    await portalLoading.run({ toDark, work: [
+      async () => { setWorld(toDark ? 1 : 0); post.setDark(true); },
+      async () => { if (audio.ctx) { darkAudio.attach(); darkAudio.setWorld(toDark ? 1 : 0); } },
+      // (the embers' and the pass's shaders compiled now, not as a hitch on the first frame after the card)
+      async () => { embers.update(0, camera, true); if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 1500))]); },
+    ] });
+    hud.toast(toDark ? 'Ai trecut în lumea de dincolo: aceeași hartă, altă lume. Te întorci prin același portal.' : 'Te-ai întors în lumea ta.', 6);
+  };
   // multiplayer (alpha): the friend in this world (net.js: the room; remote.js: their figure, their car, their name)
   const mp = new Net(), others = new RemotePlayers(scene, vehicles);
   // (V94) the autotuner on the veranda's steps, and the tunes the cars were left with (tuner.js)
@@ -2054,6 +2098,24 @@ async function main() {
       if (bunker?.built && !camsMade) { makeCams(); veghe.setup(); }
       veghe.update(dt);
       megafon.update(dt, camera, { muffle: bunker?.inside ? 0.04 : mode === 'car' ? 0.5 : 1 });
+      // (V130) the portal and the world beyond it: its opening (real time), a step through it, the dark pass on while
+      // that world can show (no cost otherwise), its embers, its lightning (crimson, with thunder after the distance's
+      // delay), its sound
+      DW.uniforms.uDTime.value = t;
+      const pev = portal.update(dt, camera);
+      if (pev && !portalLoading.active) crossPortal(pev === 'enter');
+      if (DW.world === 1 && !paused && (darkFlashT -= dt) <= 0) {
+        darkFlashT = 7 + Math.random() * 18; darkFlash = 1;
+        const km = 0.6 + Math.random() * 2.4;
+        audio.thunder(km * 1000 / 343, km);
+      }
+      darkFlash = Math.max(0, darkFlash - dt * 2.2);
+      DW.uniforms.uDFlash.value = darkFlash > 0 ? darkFlash * (0.65 + 0.35 * Math.sin(t * 47)) : 0;
+      if (audio.ctx) { darkAudio.attach(); darkAudio.update(dt, { camera, portal: { pos: DW.uniforms.uDPortalC.value, normal: DW.uniforms.uDPortalN.value, openness: portal.openness }, world: DW.world }); }
+      if (!portalHint && Math.hypot(camera.position.x - DW.uniforms.uDPortalC.value.x, camera.position.z - DW.uniforms.uDPortalC.value.z) < 30) {
+        portalHint = true;
+        hud.toast('Portalul: treci prin deschiderea lui ca să intri în lumea de dincolo', 6);
+      }
       // the video wall: its eight cameras drawn in turn (each about once a second) while the post's rooms can be seen
       if (camsMade && bunker.rooms?.visible && (wallT += dt) > 0.13) {
         wallT = 0;
@@ -2565,6 +2627,14 @@ async function main() {
     // the mirrors show what is behind (mirror.js): from a seat in the car, one of them each frame
     // (one mirror every other frame, to 200 m: farther, a mirror shows the far relief and the sky)
     if (mirrors) { mirrors.attach(seat, !mirrors.off); if (frameNo & 1) mirrors.update(camera, 200); }
+    // (V130) the dark world's pass on while that world can show - and until play starts: its shaders (the pass's, the
+    // embers') compiled while loading, not as a hitch when the opening first comes into view (in this world, with the
+    // opening out of view, the picture is the same)
+    {
+      const dv = DW.world === 1 || frameNo < 6 || portalInView(gopro ? post.viewCam : camera);
+      post.setDark(dv || portalLoading.active);
+      embers.update(paused ? 0 : dt, camera, dv);
+    }
     post.lens.aim(camera);
     post.composer.render(dt);
     perf.end();
@@ -2584,7 +2654,7 @@ async function main() {
   }
 
   // automated test hooks (used by tools/test.mjs)
-  window.__game = { pond, flood, bunker, veghe, cctv, megafon, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
+  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
 }
 
 main().catch((e) => {
