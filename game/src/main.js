@@ -851,6 +851,9 @@ async function main() {
   // asphalt cobbled, the pavers flagged, the curbs stone, the plaster half-timbered or stone, the roofs slate
   dwRestyle(M.asphalt, 'cobble'); dwRestyle(M.pavers, 'flag'); dwRestyle(M.curb, 'stone');
   dwRestyle(M.stuccoWhite, 'timber'); dwRestyle(M.stuccoGray, 'stone'); dwRestyle(M.roofPhoto, 'slate');
+  for (const k of ['stuccoGrayLight', 'stuccoTan', 'facadeVeranda', 'facadePorch']) dwRestyle(M[k], 'timber');
+  for (const k of ['roofMetalRed', 'roofMetalGray', 'roofMetalBrown']) dwRestyle(M[k], 'slate');
+  nwOnly(M.marking);                                   // (the street's painted lines)
   // (V133) and its houses changed: turrets on the larger ones, torches on the corners (restyle.js: their skins)
   const medieval = new Medieval(scene, { groundAt, quality: Q.label });
   const darkAudio = new DarkAudio(audio);
