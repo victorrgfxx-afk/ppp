@@ -22,6 +22,7 @@ import { Knights } from './darkworld/knights.js';
 import { Dragons } from './darkworld/dragons.js';
 import { Wraiths } from './darkworld/wraiths.js';
 import { Medieval } from './darkworld/medieval.js';
+import { Castles } from './darkworld/castles.js';
 import { dwRestyle } from './darkworld/restyle.js';
 import { addHillClear } from './geo/hillwood.js';
 import { SnowTrail } from './snowtrail.js';
@@ -856,6 +857,14 @@ async function main() {
   nwOnly(M.marking);                                   // (the street's painted lines)
   // (V133) and its houses changed: turrets on the larger ones, torches on the corners (restyle.js: their skins)
   const medieval = new Medieval(scene, { groundAt, quality: Q.label });
+  // (V134) and its castles: a great one on the hill of the cross (clear of the cross, the shed, the relay, the post and
+  // the Maybach), others on the land's heights; solid there only
+  const castles = new Castles(scene, {
+    groundAt, world, quality: Q.label, cross: crossAt ? { x: crossAt.x, z: crossAt.z } : null,
+    portal: { x: DW.uniforms.uDPortalC.value.x, z: DW.uniforms.uDPortalC.value.z },
+    keepOut: [crossAt && { x: crossAt.x, z: crossAt.z, r: 16 }, shedLm && { x: shedLm.x, z: shedLm.z, r: 22 }, relayLm && { x: relayLm.x, z: relayLm.z, r: 26 },
+      bunker && { x: bunker.x, z: bunker.z, r: 16 }, maybach && { x: maybach.x, z: maybach.z, r: 10 }].filter(Boolean),
+  });
   const darkAudio = new DarkAudio(audio);
   const portalLoading = new PortalLoading();
   portal.onOpen = () => { if (audio.ctx) { darkAudio.attach(); darkAudio.opening(); } };
@@ -882,7 +891,7 @@ async function main() {
   const crossPortal = async (toDark) => {
     if (audio.ctx) { darkAudio.attach(); darkAudio.whoosh(toDark); }
     await portalLoading.run({ toDark, work: [
-      async () => { setWorld(toDark ? 1 : 0); post.setDark(true); setModernShadows(!toDark); },
+      async () => { setWorld(toDark ? 1 : 0); post.setDark(true); setModernShadows(!toDark); castles.setWorld(toDark ? 1 : 0); },
       async () => { if (audio.ctx) { darkAudio.attach(); darkAudio.setWorld(toDark ? 1 : 0); } },
       // (the embers' and the pass's shaders compiled now, not as a hitch on the first frame after the card)
       async () => { embers.update(0, camera, true); if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 1500))]); },
@@ -2679,7 +2688,7 @@ async function main() {
       post.setDark(dv || portalLoading.active);
       embers.update(paused ? 0 : dt, camera, dv);
       const dwc = { camera, active: dv, world: DW.world, night, t }, ddt = paused ? 0 : dt;
-      knights.update(ddt, dwc); dragons.update(ddt, dwc); wraiths.update(ddt, dwc); medieval.update(ddt, dwc);
+      knights.update(ddt, dwc); dragons.update(ddt, dwc); wraiths.update(ddt, dwc); medieval.update(ddt, dwc); castles.update(ddt, dwc);
     }
     post.lens.aim(camera);
     post.composer.render(dt);
@@ -2700,7 +2709,7 @@ async function main() {
   }
 
   // automated test hooks (used by tools/test.mjs)
-  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, medieval, setModernShadows, modernMeshes, modernBoxes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
+  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, medieval, castles, setModernShadows, modernMeshes, modernBoxes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
 }
 
 main().catch((e) => {
