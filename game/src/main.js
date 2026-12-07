@@ -23,6 +23,8 @@ import { Dragons } from './darkworld/dragons.js';
 import { Wraiths } from './darkworld/wraiths.js';
 import { Medieval } from './darkworld/medieval.js';
 import { Castles } from './darkworld/castles.js';
+import { castleLit } from './darkworld/castlelight.js';
+import { TREE_CLEAR } from './geo/trees.js';
 import { dwRestyle } from './darkworld/restyle.js';
 import { addHillClear } from './geo/hillwood.js';
 import { SnowTrail } from './snowtrail.js';
@@ -860,11 +862,19 @@ async function main() {
   // (V134) and its castles: a great one on the hill of the cross (clear of the cross, the shed, the relay, the post and
   // the Maybach), others on the land's heights; solid there only
   const castles = new Castles(scene, {
-    groundAt, world, quality: Q.label, cross: crossAt ? { x: crossAt.x, z: crossAt.z } : null,
+    groundAt, world, audio, quality: Q.label, cross: crossAt ? { x: crossAt.x, z: crossAt.z } : null,
     portal: { x: DW.uniforms.uDPortalC.value.x, z: DW.uniforms.uDPortalC.value.z },
     keepOut: [crossAt && { x: crossAt.x, z: crossAt.z, r: 16 }, shedLm && { x: shedLm.x, z: shedLm.z, r: 22 }, relayLm && { x: relayLm.x, z: relayLm.z, r: 26 },
       bunker && { x: bunker.x, z: bunker.z, r: 16 }, maybach && { x: maybach.x, z: maybach.z, r: 10 }].filter(Boolean),
   });
+  // (V134) and one goes into them: their floors, stairs, walks and roofs walked on (collision.js: the ground under one
+  // who is up there or in there), their guards at the gates and in the great hall (knights.js), the knights lit as the
+  // keep's stone is indoors - by its fires (castlelight.js)
+  world.unders.push((x, z, ref) => castles.floorAt(x, z, ref));
+  knights.setGuards(castles.guards);
+  wraiths.avoid = (x, z) => castles.inside(x, z);
+  TREE_CLEAR.test = (x, z) => DW.world === 1 && castles.inside(x, z);     // (the trees inside their walls: not there beyond)
+  castleLit(knights._body); castleLit(knights._clothMat);
   const darkAudio = new DarkAudio(audio);
   const portalLoading = new PortalLoading();
   portal.onOpen = () => { if (audio.ctx) { darkAudio.attach(); darkAudio.opening(); } };
@@ -2061,13 +2071,14 @@ async function main() {
         const sg = !dog && !fire && !player.noclip ? shedGun() : null;
         let rc = null;
         const gunP = player.noclip ? null : glock?.pickup(camera, input);
-        let tunP = null, bkP = null, mgP = null;
+        let tunP = null, bkP = null, mgP = null, csP = null;
         if (gunP === '') hud.toast('Ai luat Glock 18-ul: clic stânga trage, clic dreapta ochește, R reîncarcă, X automat / foc cu foc, Q îl pui deoparte. Modul shooter: Shift de două ori - sprint tactic, C din fugă - alunecare (de două ori: pe spate), V cu clic dreapta (sau Z) - Tac-Stance, V - lovitură, I - inspectezi. Poligonul e pe pajiștea de lângă cruce', 9);
         else if (gunP) prompt = gunP;
         else if ((tunP = player.noclip ? null : tuner.pickup(camera, input, dog)) === '') hud.toast('Ai luat autotunerul. Urcă la volanul oricărei mașini, oprește-o și apasă U: laptopul îi citește ECU-ul, îi modifici hărțile și i le scrii înapoi', 8);
         else if (tunP) prompt = tunP;
         else if ((bkP = player.noclip || !bunker ? null : bunker.interact(camera, input, player, openSystem)) !== null) { if (bkP) prompt = bkP; }
         else if ((mgP = player.noclip ? null : megafon.interact(camera, input, player)) !== null) { if (mgP) prompt = mgP; }
+        else if ((csP = player.noclip ? null : castles.interact(camera, input, player)) !== null) { if (csP) prompt = csP; }   // (V134: the keep's door, the portcullis)
         else if (player.sup && player.sup.up < 0) prompt = 'Space / C — te ridici';
         else if (dog) {
           prompt = 'E — mângâie câinele';

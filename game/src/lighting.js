@@ -40,6 +40,9 @@ const DIR_CASCADED = /* glsl */`#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct
 		getDirectionalLightInfo( directionalLight, directLight );
 		#if UNROLLED_LOOP_INDEX == 0
 		directLight.color *= cloudK;
+		#ifdef CL_INDOOR
+		directLight.color *= 1.0 - clIn;    // (V134) none of it inside a castle's keep (darkworld/castlelight.js)
+		#endif
 		#endif
 		#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )
 		directLight.color *= receiveShadow ? csmShadow : 1.0;

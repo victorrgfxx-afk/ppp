@@ -853,6 +853,82 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * la Peugeot-ul de 500 km/h Stage 1 nu se simte sub ~360 km/h: până acolo îl limitează aderența (1,43 g), nu puterea. Se simte peste, și la limitator (500 → până la ~599 km/h dacă îi ridici harta);
     * interfața e un desen original („ECU LAB”, „FLASH OBD”), nu copia unui program sau a unui aparat real.
   * **Surse:** ghiduri generale: [Blackcircles](https://www.blackcircles.com/news/car-engine-remapping-guide), [DailyDriven](https://dailydriven.ro/en/ecu-stage-1-remapping-chip-tuning-guide-benefits-and-costs-1596166), [HP Academy](https://www.hpacademy.com/blog/what-is-a-stage-1-tune/); reguli la scriere: [ECUTools](https://ecutools.eu/publications/general-rules-and-safety-precautions-for-working-with-a-vehicle-when-reflashing-ecus), [MG Flasher](https://mgflasher.atlassian.net/wiki/spaces/MGFLASHER/pages/28737557/Vehicle+requirements+and+preparation+for+flashing); cifre pe motoare: [320d](https://chiptuningreseller.com/chip-tuning/cars/bmw/3-serie/e9x-2005-2010/320d/787), [118d](https://chiptuningreseller.com/chip-tuning/cars/bmw/1-serie/e8x-lci-2007-2011/118d/691), [508 2.0 HDi](https://chiptuningreseller.com/chip-tuning/cars/peugeot/508/ph1-2011-2014/20-hdi/3895), [Focus 1.6 TDCi](https://chiptuningreseller.com/chip-tuning/cars/ford/focus/364-ii-2004-2010/1917-16-tdci/1917), [Kuga 2.0 TDCi](https://ndautorepairs.co.uk/remapping/ford-kuga-2008-2013-2-0-tdci-140hp/), [Golf IV 1.9 TDI](https://chiptuningreseller.com/chip-tuning/cars/volkswagen/golf/golf-iv-1997-2003/19-tdi/5057), [T5 2.0 TDI](https://lessandmore.file-service.com/tuning-specs/volkswagen/transporter-multivan/t5-2009-2015/20-tdi-cr-140hp), [A 180 CDI](https://byteflash.co.uk/tuning-files/mercedes/a/w169-2004-2012/180-cdi-109hp/), [Kangoo 1.5 dCi](https://chiptuningreseller.com/chip-tuning/cars/renault/kangoo-express-van-van/881-2013/4248-15-dci/4248), [Doblò 1.3 Multijet](https://chiptuningreseller.com/chip-tuning/cars/fiat/doblo/2015-2020/13-multijet/19306), [Sandero 0.9 TCe](https://ndautorepairs.co.uk/remapping/dacia-sandero-2016-2020-0-9-tce-90hp/), [Corsa 1.2](https://lessandmore.file-service.com/tuning-specs/opel/corsa/c-2000-2006/12i-16v-75hp), [Logan 1.4](https://activemotion-performance.file-service.com/en/tuning-specs/dacia/logan/2004-2012/14i-75hp), [GLS 600](https://chiptuningreseller.com/chip-tuning/cars/mercedes-benz/gls/5502-2023/22767-600-maybach-euro-6d-isc-fcm-2023/22767), [CFORCE 520](https://www.cfmoto.com.au/model/cforce-520).
+* **Castele în lumea de dincolo, și intri în ele (V134)** (`src/darkworld/castles.js` și `src/darkworld/castlelight.js` noi; `src/darkworld/knights.js`, `src/darkworld/wraiths.js`, `src/darkworld/restyle.js`, `src/geo/trees.js`, `src/lighting.js`, `src/main.js`):
+  * **Unde sunt:**
+    * **castelul mare de pe Dealul Crucii:** pe locul cel mai înalt și mai neted de lângă cruce, departe de pădure, de cruce, de magazie, de releu, de buncăr și de Maybach; poarta e spre cruce;
+    * **celelalte castele (4–10, după calitate):** pe înălțimile cele mai proeminente ale hărții, departe de case, de drumuri, de păduri și unul de altul; sunt mereu în aceleași locuri, iar cam o treime sunt ruine.
+  * **Cum arată:**
+    * ziduri crenelate, așezate pe teren denivelat, cu drumul de strajă la același nivel peste tot;
+    * turnuri rotunde la colțuri, cu acoperiș conic de ardezie sau cu creneluri;
+    * o poartă între două turnuri, cu grilaj;
+    * un donjon cu turnulețe pe colțuri, ferestre-fantă și stindardul albastru al ordinului, cu soarele auriu;
+    * dincolo, castelele aruncă umbre.
+  * **În castelul mare se intră peste tot (total funcțional):**
+    * **Poarta:**
+      * grilajul de fier e ridicat; **E** îl coboară (cade în ~1 s, cu zgomot de lanțuri și o bufnitură) și **E** îl ridică la loc (~4 s, tras pe lanțuri);
+      * coborât, nu poți trece;
+      * doi cavaleri păzesc poarta, iar pe turnurile porții ard torțe.
+    * **Spre donjon:**
+      * podeaua sălii e ridicată peste pământ, ca la donjoanele vechi;
+      * din curte, o scară de piatră cu parapet urcă de-a lungul fațadei până la ușă;
+      * ușa dublă de stejar, ferecată, e deschisă; **E** o închide și **E** o deschide.
+    * **Sala tronului (parterul, înalt de 8 m):**
+      * tronul stă pe un podium cu trei trepte, sub stindardul ordinului;
+      * două mangaluri aprinse și un covor roșu de la ușă până la tron;
+      * două mese lungi, cu bănci, farfurii și pocale aurite și lumânări;
+      * torțe între stindardele de pe pereți și un candelabru cu lumânări;
+      * patru cavaleri de gardă, doi la ușă și doi lângă tron, care întorc capul după tine.
+    * **Scările prin ziduri:** ca la donjoanele adevărate, scările urcă prin grosimea zidurilor laterale (3,2 m), luminate de torțe și de ferestre-fantă:
+      * din sală, la etajul 1;
+      * prin celălalt zid, la etajul 2;
+      * iar prin primul zid, pe acoperiș.
+    * **Etajul 1, armurăria:**
+      * rastele cu spade și sulițe;
+      * armuri pe suporturi și scuturi pe pereți;
+      * o masă cu o hartă, butoaie și lăzi.
+    * **Etajul 2, camera stăpânului:**
+      * pat cu baldachin albastru și un cufăr la picioarele lui;
+      * cămin cu foc;
+      * birou cu lumânare și carte, un dulap și un covor.
+    * **Acoperișul:**
+      * creneluri de jur împrejur;
+      * patru turnulețe cu acoperiș conic, la colțuri;
+      * steagul ordinului pe catarg și priveliștea peste tot ținutul.
+    * **Zidurile:**
+      * din curte, două scări de piatră urcă pe ziduri;
+      * drumul de strajă înconjoară toată incinta, în spatele crenelurilor, cu un parapet scund spre curte;
+      * trece prin camerele turnurilor de la colțuri, prin turnurile porții și pe deasupra porții.
+  * **Lumina dinăuntru:**
+    * în donjon nu intră soarele, iar cerul se vede doar slab, prin ferestrele-fantă și prin ușă;
+    * interiorul e luminat de focuri: torțe, mangaluri, candelabru și cămin;
+    * fiecare foc are lumina lui caldă, care scade cu distanța și pâlpâie;
+    * flăcările sunt desenate ca lumină, nu ca obiecte solide;
+    * cavalerii dinăuntru sunt luminați la fel.
+  * **Castelele mici (cele care nu sunt ruine):**
+    * donjon cu scară exterioară și ușă;
+    * trei niveluri: sala, camera gărzii și cămara;
+    * scări prin ziduri până pe acoperiș;
+    * drum de strajă cu scară din curte;
+    * grilaj la poartă și doi paznici.
+  * **Doar dincolo:**
+    * toate acestea sunt solide și se calcă pe ele numai în lumea de dincolo;
+    * în lumea ta castelele nu există: nu se văd și nu te opresc;
+    * copacii de pe hartă care ar sta în interiorul zidurilor nu sunt dincolo (nici nu se văd, nici nu te opresc), iar în lumea ta rămân toți la locul lor;
+    * stafiile nu intră în castele.
+  * **Testat în jocul complet, cu jucătorul real** (tastele ținute apăsat, cu coliziunile și podelele jocului):
+    * **turul donjonului mare:** 17 puncte de la curte până pe acoperiș: scara exterioară, ușa, sala, cele trei scări prin ziduri, etajele și acoperișul; înălțimea a fost exactă la fiecare punct (sala 141,77 m, etajele 149,77 m și 156,77 m, acoperișul 163,77 m);
+    * **turul zidurilor:** scara din curte, drumul de strajă, camera unui turn, zidul următor (154,51 m), totul trecut;
+    * **ușa:** închisă, te oprește; deschisă, treci;
+    * **grilajul:** coborât, rămâi afară; ridicat, treci;
+    * **castelul mic:** turul donjonului și al zidurilor, trecute;
+    * 401 programe de shader, fără erori;
+    * capturi: poarta cu gărzi și torțe, de zi și de noapte; curtea și donjonul; sala tronului de la ușă, tronul de aproape, sala spre ușă; scara din zid; armurăria; camera stăpânului; acoperișul; drumul de strajă și camera turnului; grilajul coborât; castelul mic.
+  * **Limite, spuse cinstit:**
+    * lumina focurilor nu face umbre: trece prin mobilă, iar pereții și podelele sunt despărțite doar după orientarea lor;
+    * gărzile stau pe loc (întorc doar capul) și nu te opresc;
+    * camerele turnurilor de pe ziduri sunt luminate ca afară (au uși deschise de ambele părți), iar acoperișurile conice ale turnurilor nu se urcă;
+    * castelele mici au încăperile mai simplu mobilate;
+    * în curți crește iarba dealului; podeaua sălii e ridicată deasupra ei.
 * **Lumea de dincolo, un sat medieval întunecat: suprafețe vechi, case schimbate, nimic modern (V133)** (`src/darkworld/restyle.js` și `src/darkworld/medieval.js` noi; `src/darkworld/state.js` (`nwOnly`), `src/geo/buildings.js`, `src/geo/index.js`, `src/poles.js`, `src/main.js`):
   * **Aceeași hartă 1:1, altă „piele”:** fiecare casă își păstrează forma exactă; se schimbă doar suprafața, numai unde privirea intră în lumea de dincolo (același test pe fiecare pixel, `dwRestyle`). Modele procedurale în metri reali, fără texturi:
     * **pereții:** paiantă (tencuială între bârne de stejar: tălpi și cosoroabe la fiecare etaj, o riglă la mijloc, stâlpi la 1,4 m, contrafișe) sau zidărie din piatră în asize, după tipul casei; ferestrele rămân;

@@ -136,7 +136,8 @@ export class Wraiths {
   constructor(scene, { groundAt, quality = 'Medie', seed = 11 } = {}) {
     this.scene = scene;
     this.ground = (x, z) => { const h = groundAt ? groundAt(x, z) : 0; return Number.isFinite(h) ? h : 0; };
-    this.forest = (x, z) => { try { return forestCode(x, z) !== 0; } catch { return false; } };
+    this.avoid = null;                          // (V134: where they do not drift - inside the castles' walls: main.js)
+    this.forest = (x, z) => { if (this.avoid && this.avoid(x, z)) return false; try { return forestCode(x, z) !== 0; } catch { return false; } };
     this.rng = rngFrom(seed);
     const n = this.n = COUNT[quality] ?? COUNT['Medie'];
     this.geometry = buildGeometry();

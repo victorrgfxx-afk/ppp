@@ -11,6 +11,11 @@ import { SEASON, autumnize } from '../season.js';
 import { DITHER, DITHER_GLSL } from '../taa.js';
 import { CLOUD_SH } from '../lighting.js';
 import { windTree, windShadows, windAuto, windStem } from '../treewind.js';
+import { DW, DW_MASK_GLSL } from '../darkworld/state.js';
+
+// (V134) where the trees are not, in the world beyond: inside its castles' walls (castles.js sets the rings: x, z,
+// radius^2; main.js the test for the trunks' colliders). In this world they all stand as the map has them.
+export const TREE_CLEAR = { uC: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uN: { value: 0 }, test: null };
 
 // ~90 000 trees placed from the map (forests, orchards, riverside willows, yard trees where
 // Sentinel-2 shows vegetation). Near: light 3D trees per 200 m chunk; far: impostor billboards
@@ -214,18 +219,23 @@ function withSwitch(material, near, farSide, key, far = 0) {
     sh.uniforms.uSwitch = { value: near };
     sh.uniforms.uFar = { value: far };
     Object.assign(sh.uniforms, DITHER);
+    sh.uniforms.uCcC = TREE_CLEAR.uC; sh.uniforms.uCcN = TREE_CLEAR.uN;
+    for (const k of ['uDWorld', 'uDPortalC', 'uDPortalN', 'uDPortalU', 'uDPortalV', 'uDPortalR']) sh.uniforms[k] = DW.uniforms[k];
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vLodT = ${farSide ? '1.0' : '0.0'};
+  vCcIn = 0.0;
 #ifdef USE_INSTANCING
   { vec3 ip = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    for (int i = 0; i < 12; i++) { if (i >= uCcN) break; vec2 cd = ip.xz - uCcC[i].xy; if (dot(cd, cd) < uCcC[i].z) vCcIn = 1.0; }
     float dd = distance(ip.xz, cameraPosition.xz), band = uDitherOn > 0.5 ? ${LOD_BAND.toFixed(1)} : 0.0;
     float hh = fract(sin(dot(floor(ip.xz), vec2(12.9898, 78.233))) * 43758.5453);
     vLodT = band > 0.0 ? smoothstep(uSwitch - band, uSwitch + band, dd) : ${farSide ? '1.0' : '0.0'};
     if (${farSide ? 'dd < uSwitch - band || (uFar > 0.0 && dd > uFar * (0.78 + 0.22 * hh))' : 'dd > uSwitch + band'}) transformed *= 0.0; }
-#endif`).replace('#include <common>', '#include <common>\nuniform float uSwitch, uFar, uDitherOn;\nvarying float vLodT;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDitherOn, uDitherFrame;\nvarying float vLodT;\n' + DITHER_GLSL)
+#endif`).replace('#include <common>', '#include <common>\nuniform float uSwitch, uFar, uDitherOn;\nvarying float vLodT;\nuniform vec4 uCcC[12];\nuniform int uCcN;\nvarying float vCcIn;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDitherOn, uDitherFrame;\nvarying float vLodT;\nvarying float vCcIn;\n' + DITHER_GLSL + DW_MASK_GLSL)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-  if (uDitherOn > 0.5 && ${farSide ? 'ditherIGN() >= vLodT' : 'ditherIGN() < vLodT'}) discard;`);
+  if (uDitherOn > 0.5 && ${farSide ? 'ditherIGN() >= vLodT' : 'ditherIGN() < vLodT'}) discard;
+  if (vCcIn > 0.5) { vec3 ccD = transpose(mat3(viewMatrix)) * (-vViewPosition); float ccL = length(ccD); if (dwDark(cameraPosition, ccD / max(ccL, 1e-4), ccL) > 0.5) discard; }`);
   };
   m.customProgramCacheKey = () => key + (material.customProgramCacheKey ? material.customProgramCacheKey() : '');
   return m;
@@ -316,6 +326,7 @@ export function buildTrees(scene, world, renderer, quality) {
       const l = cell.get(i + ',' + j); if (!l) continue;
       for (const k of l) {
         if (Math.abs(X[k] - qx) > qr + 1 || Math.abs(Z[k] - qz) > qr + 1) continue;
+        if (TREE_CLEAR.test && TREE_CLEAR.test(X[k], Z[k])) continue;          // (V134: none inside a castle beyond)
         const tr = (TYPES[TY[k]].trunkR ?? 0.3) * S[k] + 0.05;
         let b = pool[used];
         if (!b) { b = new world.Box(0, 0, 1, 1, 0, 0, 1, 'tree'); pool.push(b); }
@@ -637,6 +648,7 @@ function buildForest(scene, world, quality, { models, variants, varOf, impGeo, w
     let used = 0;
     const each = (x0, z0, x1, z1, cb) => { eachForestTree(x0, z0, x1, z1, cb); if (Q.shrub > 0) eachShrub(x0, z0, x1, z1, (x, z, ty, s) => { if (ty === T_YOUNG) cb(x, z, ty, s); }); };
     each(qx - qr - 1, qz - qr - 1, qx + qr + 1, qz + qr + 1, (x, z, ty, s) => {
+      if (TREE_CLEAR.test && TREE_CLEAR.test(x, z)) return;                        // (V134: none inside a castle beyond)
       const tr = ty === T_YOUNG ? 0.12 : (TYPES[ty].trunkR ?? 0.28) * s + 0.05;   // (a young spruce's stem: you go round it)
       let b = pool[used];
       if (!b) { b = new world.Box(0, 0, 1, 1, 0, 0, 1, 'tree'); pool.push(b); }

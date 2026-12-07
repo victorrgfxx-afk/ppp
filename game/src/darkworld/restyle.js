@@ -72,9 +72,11 @@ vec3 rsCobble(vec2 p0, out float rough) {
 }
 `;
 
+// (V134: stone's level faces - a wall's top, a step's tread, a sill - flagged, not its courses smeared across them;
+// 'flagL': a hall's floor of large flags, ~1.5 x 0.6 m)
 const BODY = {
-  timber: 'rsTimber(ruv, rr)', stone: 'rsStone(ruv, rr)', slate: 'rsSlate(ruv, rr)',
-  cobble: 'rsCobble(vRsW.xz, rr)', flag: 'rsStone(vRsW.xz * vec2(1.0, 2.2), rr)',
+  timber: 'rsTimber(ruv, rr)', stone: '(abs(wn.y) > 0.7 ? rsStone(vRsW.xz * vec2(0.62, 0.9), rr) : rsStone(ruv, rr))', slate: 'rsSlate(ruv, rr)',
+  cobble: 'rsCobble(vRsW.xz, rr)', flag: 'rsStone(vRsW.xz * vec2(1.0, 2.2), rr)', flagL: 'rsStone(vRsW.xz * vec2(0.55, 0.62), rr)',
 };
 
 const done = new WeakSet();

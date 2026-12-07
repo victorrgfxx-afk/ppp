@@ -42,6 +42,7 @@ const A_LEG = 0.42;                                       // rad: the thighs' sw
 // barely slides
 const OMEGA = SPEED * Math.PI / (2 * HIP_Y * Math.sin(A_LEG));
 const GREAT = 0, HALBERD = 1;
+const MAX_GUARDS = 16, GUARD_R = 260;     // (V134) the castles' guards: how many at most, and within what distance of the eye they are drawn
 
 // ---- colours (sRGB, made linear by THREE.Color) and materials per vertex: [metalness, roughness, emissive] ----
 const C = (h) => new THREE.Color(h);
@@ -474,7 +475,7 @@ export class Knights {
     this.groundAt = groundAt || (() => 0);
     const q = PATROLS[quality] || PATROLS['Medie'];
     this.nPatrols = q[0]; this.minK = q[1]; this.maxK = q[2];
-    this.capacity = this.nPatrols * this.maxK + 2;
+    this.capacity = this.nPatrols * this.maxK + 2 + MAX_GUARDS;
     this.haltDist = HALT_R;          // m: the eye this near halts a patrol (0: never)
     this.sentinelSide = -1;          // -1: behind the opening as you come from the village (seen through it from this world, the
                                      // path between them once you are through), +1: on the stair's side
@@ -517,11 +518,25 @@ export class Knights {
     }
     this._sentinels = [newKnight(), newKnight()];
     for (const K of this._sentinels) { K.planted = true; K.kit = GREAT; K.seed = Math.random() * 10; }
+    this._guards = [];                 // (V134) the castles' guards (castles.js: setGuards)
     this._sentOn = false;
     this._show(false);
   }
 
   get count() { return this._count; }
+
+  // (V134) knights standing guard where a castle puts them - at its gate, in its hall by the door and by the throne:
+  // planted like the portal's sentinels, the helm following the eye when it comes near. [{ x, z, yaw, y? }] (y: a
+  // floor's height indoors; else the ground's)
+  setGuards(list) {
+    this._guards = [];
+    for (const g of list.slice(0, MAX_GUARDS)) {
+      const K = newKnight();
+      K.planted = true; K.kit = GREAT; K.seed = Math.random() * 10;
+      K.x = g.x; K.z = g.z; K.yaw = g.yaw; K.y = Number.isFinite(g.y) ? g.y : this._ground(g.x, g.z, g.yaw); K.near = false;
+      this._guards.push(K);
+    }
+  }
 
   update(dt, { camera, active, world, night = 0, t } = {}) {
     if (!active || !camera) { if (this._shown) this._show(false); return; }
@@ -553,6 +568,7 @@ export class Knights {
     // sounds over the sword's ring and no two sounds ever pile up past the level set at 3 m)
     if (this._sound && near && near.stepped && near.state === 0) this._play(this._bufs.steps[(Math.random() * 4) | 0], near.nx, near.nz, STEP_GAIN, cam);
     this._updateSentinels(dt, cam);
+    this._updateGuards(dt, cam);
     this._write();
   }
 
@@ -570,6 +586,7 @@ export class Knights {
     this._i = 0; this._ns = 0; this._nh = 0; this._nsh = 0;
     for (const P of this._patrols) if (P.alive) for (let k = 0; k < P.n; k++) this._pose(P.knights[k]);
     if (this._sentOn) for (const K of this._sentinels) this._pose(K);
+    for (const K of this._guards) if (K.near) this._pose(K);
     const n = this._i;
     M.torso.count = M.helm.count = M.cloth.count = n;
     M.uarm.count = M.farm.count = M.thigh.count = M.shin.count = 2 * n;
@@ -672,6 +689,19 @@ export class Knights {
       const dx = cam.x - K.x, dz = cam.z - K.z, d = Math.hypot(dx, dz);
       let hy = 0, hp = 0;
       if (d < SENT_LOOK) { hy = clamp(wrap(Math.atan2(dx, dz) - yaw), -1.2, 1.2); hp = clamp(Math.atan2(cam.y - (K.y + 1.7), d), -0.45, 0.45); }
+      K.headYaw += (hy - K.headYaw) * kk; K.headPitch += (hp - K.headPitch) * kk; K.twist = 0.15 * K.headYaw;
+    }
+  }
+
+  // (V134) the castles' guards: drawn within GUARD_R of the eye; the helm turns to it within SENT_LOOK
+  _updateGuards(dt, cam) {
+    const kk = Math.min(1, dt * 3);
+    for (const K of this._guards) {
+      const dx = cam.x - K.x, dz = cam.z - K.z, d = Math.hypot(dx, dz);
+      K.near = d < GUARD_R;
+      if (!K.near) continue;
+      let hy = 0, hp = 0;
+      if (d < SENT_LOOK && Math.abs(cam.y - K.y) < 6) { hy = clamp(wrap(Math.atan2(dx, dz) - K.yaw), -1.2, 1.2); hp = clamp(Math.atan2(cam.y - (K.y + 1.7), d), -0.45, 0.45); }
       K.headYaw += (hy - K.headYaw) * kk; K.headPitch += (hp - K.headPitch) * kk; K.twist = 0.15 * K.headYaw;
     }
   }
