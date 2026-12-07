@@ -188,7 +188,7 @@ export class Wraiths {
     dt = clamp(dt || 0, 0, 0.1);
     const t = this.t += dt;
     this.u.uTime.value = t;
-    this.visBase = 0.16 + 0.84 * smooth(night / 0.85);
+    this.visBase = 0.55 + 0.45 * smooth(night / 0.85);   // (V131: that world's day is dark too - under its black sun they still show)
     const cam = _cam.setFromMatrixPosition(camera.matrixWorld);
     _fwd.setFromMatrixColumn(camera.matrixWorld, 2).negate();
     const fwdYaw = Math.atan2(_fwd.x, _fwd.z), fl = Math.hypot(_fwd.x, _fwd.z) || 1;
