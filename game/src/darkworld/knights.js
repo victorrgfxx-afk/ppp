@@ -45,7 +45,7 @@ const GREAT = 0, HALBERD = 1;
 const C = (h) => new THREE.Color(h);
 const STEEL = C(0x1e1f24), STEEL_HI = C(0x46474e), EDGE = C(0x6c6e76), RUST = C(0x7a2e14), LEATHER = C(0x2b1b12),
   BRASS = C(0x5a4524), CRIMSON = C(0x84121b), CRIMSON_DK = C(0x4e0b11), SIGIL = C(0x070707), HORN = C(0x17120e),
-  HORN_TIP = C(0x4c4134), WOOD = C(0x2e1d12), GLOW = C(0xff2a12);
+  HORN_TIP = C(0x4c4134), WOOD = C(0x2e1d12), GLOW = C(0xff1206);
 const PLATE = [0.75, 0.38, 0], RIDGE = [0.8, 0.3, 0], HIDE = [0, 0.8, 0], BONE = [0.05, 0.55, 0], LIT = [0, 1, 1],
   BLADE = [0.85, 0.25, 0], TIMBER = [0, 0.85, 0], PAINT = [0, 0.7, 0], CLOTH = [0, 0.92, 0];
 
@@ -285,7 +285,6 @@ function buildSword() {            // origin: the grip under the guard (the main
   b.add(new THREE.ConeGeometry(0.016, 0.05, 4), X(0, -0.215, 0, Math.PI, 0, 0), STEEL_HI, RIDGE);
   return b.build();
 }
-const SWORD_TIP = 1.12;
 
 function buildHalberd() {          // origin: the hand on the shaft; the head up (+y), its axe forward (+z)
   const b = new Builder(), flat = X(0.006, 0, 0, 0, -Math.PI / 2, 0), ex = { depth: 0.012, bevelEnabled: false };
@@ -480,7 +479,7 @@ export class Knights {
     this._cam = { x: 0, y: 0, z: 0, fx: 0, fz: 1, rx: 1, rz: 0 };
 
     // the parts, shared by every knight
-    this._uGlow = { value: 2.2 }; this._uKT = { value: 0 };
+    this._uGlow = { value: 1.4 }; this._uKT = { value: 0 };
     this._body = dwOnly(bodyMaterial(this._uGlow));
     this._clothMat = dwOnly(clothMaterial(this._uKT));
     const cap = this.capacity, cloth = buildCloth();
@@ -508,7 +507,7 @@ export class Knights {
     for (let i = 0; i < this.nPatrols; i++) {
       const knights = []; for (let k = 0; k < this.maxK; k++) knights.push(newKnight());
       this._patrols.push({ alive: false, wait: 0, knights, n: 0, rx: [], rz: [], rs: [], road: -1, dir: 1, end: 0, s: 0, speed: 0,
-        state: 0, timer: 0, armed: true, rearm: 0, phase: 0, stepIdx: 0, stepped: false, rang: false, stamped: false, turn: 0,
+        state: 0, timer: 0, armed: true, rearm: 0, phase: 0, stepIdx: 0, stepped: false, rang: false, turn: 0,
         dCam: 1e9, nx: 0, nz: 0 });
     }
     this._sentinels = [newKnight(), newKnight()];
@@ -529,7 +528,7 @@ export class Knights {
     const fl = Math.hypot(e[8], e[10]) || 1; cam.fx = -e[8] / fl; cam.fz = -e[10] / fl;
     cam.rx = e[0]; cam.rz = e[2];
     this._uKT.value = this._t;
-    this._uGlow.value = (2.0 + 1.4 * (night || 0)) * (0.9 + 0.1 * Math.sin(this._t * 1.3));
+    this._uGlow.value = (1.4 + 1.0 * (night || 0)) * (0.9 + 0.1 * Math.sin(this._t * 1.3));   // a little brighter at night
     const cast = world === 1;
     if (cast !== this._cast) { this._cast = cast; for (const m of this._list) m.castShadow = cast; }
     if (!this._roads && GEO.roads) this._buildIndex();
@@ -545,8 +544,9 @@ export class Knights {
       this._updatePatrol(P, dt, cam);
       if (P.alive && P.dCam < nearD) { nearD = P.dCam; near = P; }
     }
-    // only the nearest file is heard marching
-    if (this._sound && near && near.stepped) this._play(this._bufs.steps[(Math.random() * 4) | 0], near.nx, near.nz, STEP_GAIN, cam);
+    // only the nearest file is heard, and only while it marches (halted, its shuffling turns stay silent, so nothing
+    // sounds over the sword's ring and no two sounds ever pile up past the level set at 3 m)
+    if (this._sound && near && near.stepped && near.state === 0) this._play(this._bufs.steps[(Math.random() * 4) | 0], near.nx, near.nz, STEP_GAIN, cam);
     this._updateSentinels(dt, cam);
     this._write();
   }
@@ -685,7 +685,7 @@ export class Knights {
     // stands right among them
     let target = SPEED;
     if (P.state === 0) {
-      if (P.armed && d < this.haltDist) { P.state = 1; P.timer = 0; P.armed = false; P.rearm = REARM_T; P.rang = false; P.stamped = false; }
+      if (P.armed && d < this.haltDist) { P.state = 1; P.timer = 0; P.armed = false; P.rearm = REARM_T; P.rang = false; }
       else if (d < 1.6) target = 0;
     }
     if (P.state === 1) { target = 0; P.timer += dt; if (P.timer > HALT_T) P.state = 0; }
@@ -722,10 +722,6 @@ export class Knights {
       K.guard = K.kit === HALBERD && halted ? sm(0.7, 1.7, tm) * (1 - sm(3.7, 4.5, tm)) : 0;
     }
     P.turn = turn;
-    if (halted && !P.stamped && tm > 0.55) {       // the file comes to a halt: one stamp
-      P.stamped = true;
-      if (this._sound && d < STEP_R) this._play(this._bufs.steps[(Math.random() * 4) | 0], P.nx, P.nz, STEP_GAIN, cam);
-    }
     if (halted && !P.rang && tm > 1.2) {           // the greatsword leaves the shoulder
       P.rang = true;
       if (this._sound) this._play(this._bufs.ring, P.knights[0].x, P.knights[0].z, RING_GAIN, cam);
