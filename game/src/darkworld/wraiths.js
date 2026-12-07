@@ -115,8 +115,9 @@ void main() {
   // streaks running down the cloth, drifting; a cold light in its chest
   float streak = 0.72 + 0.28 * sin(ang * 43.98 + vLocal.y * 1.7 - uTime * 0.5 + vW.y * 10.0);
   float core = exp(-pow((vLocal.y - 1.35) / 0.55, 2.0));
-  vec3 col = mix(vec3(0.3, 0.62, 0.62), vec3(0.85, 1.0, 0.97), rim) * (1.4 + 1.1 * core);
-  float a = (0.28 + 0.6 * rim + 0.15 * core) * cloth * tongue * streak;
+  // (V131: brighter and denser than first made - after the dark world's palette and at dusk they read as a smudge)
+  vec3 col = mix(vec3(0.3, 0.62, 0.62), vec3(0.85, 1.0, 0.97), rim) * (2.6 + 2.0 * core);
+  float a = (0.4 + 0.7 * rim + 0.2 * core) * cloth * tongue * streak;
   // the face: a dark hollow in the hood's front, two faint points of light deep in it
   vec2 fq = vec2(vLocal.x / 0.13, (vLocal.y - 1.93) / 0.14);
   float face = (1.0 - smoothstep(0.6, 1.0, length(fq))) * smoothstep(0.05, 0.15, vLocal.z);
@@ -219,7 +220,7 @@ export class Wraiths {
       // floating, bobbing slowly, leaning a little into its drift, swaying
       w.y = this.ground(w.x, w.z) + w.hover + 0.12 * Math.sin(t * 0.8 + w.seed * 10);
       _q.setFromEuler(_e.set(0.07, w.yaw, 0.04 * Math.sin(t * 0.6 + w.seed * 7), 'YXZ'));
-      _m.compose(_p.set(w.x, w.y, w.z), _q, _s.setScalar(w.size));
+      _m.compose(_p.set(w.x, w.y, w.z), _q, _s.setScalar(w.size * 1.25));   // (V131: a head taller than a man)
       this.mesh.setMatrixAt(i, _m);
       A[i * 4] = w.fade; A[i * 4 + 1] = w.seed; A[i * 4 + 2] = w.v / 0.8; A[i * 4 + 3] = 0;
     });
