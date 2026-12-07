@@ -897,6 +897,22 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * portalul zumzăie din locul lui (−28 dBFS la 5 m, se pierde spre 100 m), cu pârâituri;
     * deschiderea are sunetul ei; trecerea are un vârtej care te trage și o bubuitură spre dincolo, sau o eliberare luminoasă la întoarcere.
   * **Tot jocul merge și dincolo:** camera de corp și GoPro-ul (cu vederile laterale), oglinzile, mașinile, armele, megafonul, buncărul.
+  * **Testat în jocul complet** (Chromium headless, calitate Medie):
+    * se încarcă fără nicio eroare; toate programele de shader se compilează (348);
+    * „Portal” din meniu te duce în fața lui, iar deschiderea se deschide în timp real (18 % la sosire, apoi complet în ~3 s), la 3,2 × 4,6 m;
+    * pe jos, trecerea dă un singur „enter”, exact la planul deschiderii: ecranul „TĂRÂMUL DE DINCOLO”, apoi lumea schimbată în ~2,1 s, cu un mesaj;
+    * înapoi: „ÎNTOARCEREA” și lumea ta;
+    * capturi:
+      * din lumea ta: portalul și, prin el, lumea de dincolo;
+      * din lumea de dincolo: portalul și, prin el, lumea ta, în culorile ei;
+      * valea și strada casei în lumea de dincolo;
+      * luna roșie, noaptea;
+    * un defect găsit de test și reparat: noaptea, cerul de dincolo arăta soarele negru în locul lunii, pentru că jocul folosește luna drept „soare” noaptea.
+  * **Limite, spuse cinstit:**
+    * blocurile de pixeli sunt fixe pe ecran: tremură ușor la mișcare, ca la jocurile 3D pixel-art;
+    * pe calitatea „Scăzută” nu există buffer de adâncime, așa că obiectele aflate în fața deschiderii nu se ordonează corect față de ea;
+    * reflexiile și lumina ambientală rămân ale lumii tale (stilul le întunecă);
+    * costul în lumea de dincolo, estimat: ~0,3–0,6 ms pe cadru la 1080p pentru imagine și până la ~15 % dintr-un nucleu pentru sunet (reverbul).
   * **Echipa:** agenți cu roluri de studio, fiecare cu modulul lui, testat separat:
     * grafică și tehnică artistică: pasul, cerul, particulele;
     * mediu și gameplay: portalul, terenul, trecerea, ecranul de încărcare;
