@@ -149,6 +149,11 @@ export class DarkAudio {
     this._buildBed();
     this._buildPortal();
     if (this.world) this._toWorld(1, ctx.currentTime, true);     // (setWorld(1) came before the context did)
+    // the game's mute button sits in the pause menu, where update() is not called: follow audio.setMuted at once
+    if (typeof a.setMuted === 'function') {
+      const setMuted = a.setMuted;
+      a.setMuted = (m) => { setMuted.call(a, m); this._syncMute(); };
+    }
   }
 
   // Per frame. dt: s (unused: the audio clock rules); camera: the three.js camera (its matrixWorld); portal: { pos,
@@ -158,9 +163,7 @@ export class DarkAudio {
     if (!this.ctx) { this.attach(); if (!this.ctx) return; }
     const now = this.ctx.currentTime;
     if (world !== undefined && (world ? 1 : 0) !== this.world) this.setWorld(world);
-    // the game's mute zeroes audio.master; what this module plays itself goes round master, so it follows here
-    const m = this.audio.muted ? 0 : 1;
-    if (m !== this._muteV) { this._muteV = m; this.fx.gain.setTargetAtTime(m, now, 0.02); }
+    this._syncMute();
     this._updatePortal(now, camera, portal);
     if (this.world) {
       // the dark world's slow events: a far bell every 20-40 s, the choir's chord moving every 12-22 s
@@ -516,7 +519,13 @@ export class DarkAudio {
     for (let v = 0; v < 3; v++) for (let s = 0; s < 2; s++) this._pad[v][s].frequency.setTargetAtTime(CHORDS[c][v], t, tau);
   }
 
-  // ---------------------------------------------------------------- the worlds, sleep
+  // ---------------------------------------------------------------- the worlds, the mute, sleep
+
+  // the game's mute zeroes audio.master; what this module plays itself goes round master, so it follows here
+  _syncMute() {
+    const m = this.audio.muted ? 0 : 1;
+    if (m !== this._muteV) { this._muteV = m; this.fx.gain.setTargetAtTime(m, this.ctx.currentTime, 0.02); }
+  }
 
   _toWorld(w, now, instant) {
     const tb = instant ? 0.005 : TAU_BUS, tf = instant ? 0.005 : TAU_BED;
