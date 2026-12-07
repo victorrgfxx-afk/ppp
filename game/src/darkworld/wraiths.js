@@ -115,8 +115,8 @@ void main() {
   // streaks running down the cloth, drifting; a cold light in its chest
   float streak = 0.72 + 0.28 * sin(ang * 43.98 + vLocal.y * 1.7 - uTime * 0.5 + vW.y * 10.0);
   float core = exp(-pow((vLocal.y - 1.35) / 0.55, 2.0));
-  vec3 col = mix(vec3(0.26, 0.55, 0.56), vec3(0.78, 1.0, 0.96), rim) * (0.6 + 0.5 * core);
-  float a = (0.1 + 0.62 * rim + 0.12 * core) * cloth * tongue * streak;
+  vec3 col = mix(vec3(0.3, 0.62, 0.62), vec3(0.85, 1.0, 0.97), rim) * (1.4 + 1.1 * core);
+  float a = (0.28 + 0.6 * rim + 0.15 * core) * cloth * tongue * streak;
   // the face: a dark hollow in the hood's front, two faint points of light deep in it
   vec2 fq = vec2(vLocal.x / 0.13, (vLocal.y - 1.93) / 0.14);
   float face = (1.0 - smoothstep(0.6, 1.0, length(fq))) * smoothstep(0.05, 0.15, vLocal.z);

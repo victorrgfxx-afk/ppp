@@ -515,7 +515,7 @@ class Fire {
 // low-pass (the air dulls it with distance) → a stereo panner (its bearing) → audio.master. Levels at 20 m (gain
 // 1), set so its roar peaks near -6 dBFS at 60 m; the distance gain stops rising at 42 m, so even a roar right over
 // the player stays under ~-3 dBFS (the game's compressor follows besides).
-const ROAR_L = 1.25, WHUMP_L = 0.5, BREATH_L = 0.9;
+const ROAR_L = 2.35, WHUMP_L = 0.67, BREATH_L = 1.9;
 const NEAR_CAP = 20 / 42;
 let SOFTCLIP = null;
 function softClip() {
@@ -640,7 +640,7 @@ class Dragon {
     this.owner = owner;
     this.size = 0.9 + 0.12 * rng();                       // (wingspan 25.6..29 m, nose to tail 19.6..22.2 m)
     this.cruiseV = 26 + 6 * rng();
-    this.aglBase = [150, 212, 270][k % 3] + 25 * rng();   // (each its own height band: they never meet)
+    this.aglBase = [140, 198, 252][k % 3] + 25 * rng();   // (each its own height band: they never meet)
     this.agl = this.aglBase;
     this.freq0 = 0.84 + 0.12 * rng();
     this.orbit = rng() < 0.5 ? 1 : -1;
@@ -688,11 +688,11 @@ class Dragon {
     const rng = this.owner.rng, a0 = Math.atan2(this.p.x - cam.x, this.p.z - cam.z);
     const a = a0 + this.orbit * (0.6 + 0.9 * rng()), r = 300 + 600 * rng();
     this.wp.set(cam.x + Math.sin(a) * r, 0, cam.z + Math.cos(a) * r);
-    this.agl = clamp(this.aglBase + (rng() - 0.5) * 50, 125, 315);
+    this.agl = clamp(this.aglBase + (rng() - 0.5) * 50, 125, 300);
     this.legT = 0;
     if (rng() < 0.12) this.orbit = -this.orbit;
   }
-  // the low pass: a straight run past the eye 60-120 m to one side, 45-70 m over the ground (15 m more over the
+  // the low pass: a straight run past the eye 60-120 m to one side, 40-60 m over the ground (10 m more over the
   // forest's crowns), from far enough back to dive into it; it turns out to that start first if it is too close
   startPass(cam) {
     const rng = this.owner.rng;
@@ -704,7 +704,7 @@ class Dragon {
     const D = new THREE.Vector3(P.x - this.p.x, 0, P.z - this.p.z).normalize();
     let forest = 0;
     try { forest = this.owner.forestAt ? this.owner.forestAt(P.x, P.z) : 0; } catch { forest = 0; }
-    this.pass = { P, D, h: 45 + 25 * rng() + (forest ? 15 : 0), run: d > 650, roared: false, fired: false, t: 0, s: -d, minAgl: 1e9 };
+    this.pass = { P, D, h: 40 + 20 * rng() + (forest ? 10 : 0), run: d > 650, roared: false, fired: false, t: 0, s: -d, minAgl: 1e9 };
     this.mode = 'pass';
   }
   endPass(cam) { this.mode = 'cruise'; this.pass = null; this.pickWaypoint(cam); this.beats = 8; }
@@ -738,7 +738,7 @@ class Dragon {
       } else {
         // along the line (pure pursuit 160 m ahead): down from its height to the low stretch, past, back up
         tx = P.x + D.x * (s + 160); tz = P.z + D.z * (s + 160);
-        const k = s < -650 ? 0 : s < -230 ? smooth((s + 650) / 420) : s < 60 ? 1 : 1 - smooth((s - 60) / 380);
+        const k = s < -750 ? 0 : s < -250 ? smooth((s + 750) / 500) : s < 60 ? 1 : 1 - smooth((s - 60) / 380);
         yT = (gB + this.agl) * (1 - k) + Math.max(gA, gNow) * k + ps.h * k;
         vT = this.cruiseV + 7 * k;
         if (s < 60 && k > 0.05) { ampT = 0; foldT = 0.5 * k; }     // the stoop: a glide, wings half folded
@@ -764,7 +764,7 @@ class Dragon {
     // height: a climb or sink rate toward the target height, limited; never under 30 m over the ground under it
     yT = Math.max(yT, gNow + 40);
     const climbMax = this.mode === 'pass' ? 12 : 9, sinkMax = this.mode === 'pass' ? 16 : 10;
-    const vyT = clamp((yT - p.y) * 0.3, -sinkMax, climbMax);
+    const vyT = clamp((yT - p.y) * (this.mode === 'pass' ? 0.45 : 0.3), -sinkMax, climbMax);
     this.vy += (vyT - this.vy) * lag(dt, 0.7);
     // speed: faster sinking, slower climbing
     this.v += (clamp(vT - 0.3 * this.vy, 22, 40) - this.v) * lag(dt, 2);
