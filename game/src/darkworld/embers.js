@@ -136,6 +136,8 @@ export class Embers {
     const pxH = { value: 1080 };
     const common = { ...DW.uniforms, uBox: { value: BOX.clone() }, uBoxNear: { value: BOX_NEAR.clone() }, uTime: { value: 0 }, uPxH: pxH };
     this.u = common;
+    // the ash's colour by day (unlit: dimmed as the game's exposure opens at night, or it would glow in the dark)
+    this.ashColor = new THREE.Color(0.11, 0.104, 0.106);
     const make = (count, seed, ash) => {
       const g = new THREE.BufferGeometry();
       const s = new Float32Array(count * 4);
@@ -147,7 +149,7 @@ export class Embers {
       g.setAttribute('aSeed', new THREE.BufferAttribute(s, 4));
       const m = new THREE.ShaderMaterial({
         uniforms: ash
-          ? { ...common, uDrift: { value: this.drift.ash }, uSize: { value: 0.12 }, uAsh: { value: 1 }, uAshCol: { value: new THREE.Color(0.11, 0.104, 0.106) } }
+          ? { ...common, uDrift: { value: this.drift.ash }, uSize: { value: 0.12 }, uAsh: { value: 1 }, uAshCol: { value: this.ashColor.clone() } }
           : { ...common, uDrift: { value: this.drift.ember }, uSize: { value: 0.16 }, uAsh: { value: 0 }, uGain: { value: 2.2 } },
         vertexShader: VERT, fragmentShader: ash ? ASH_FRAG : EMBER_FRAG,
         transparent: true, depthWrite: false, depthTest: true,
@@ -158,7 +160,10 @@ export class Embers {
       p.visible = false;
       p.renderOrder = ash ? 5 : 6;
       p.raycast = () => {};                              // (nothing to hit: their places are in the shader)
-      p.onBeforeRender = (renderer) => { pxH.value = renderer.getCurrentViewport(_vp).w; };
+      p.onBeforeRender = (renderer) => {
+        pxH.value = renderer.getCurrentViewport(_vp).w;
+        if (ash) m.uniforms.uAshCol.value.copy(this.ashColor).multiplyScalar(THREE.MathUtils.clamp(0.92 / Math.max(renderer.toneMappingExposure, 1e-3), 0.25, 1));
+      };
       p.userData.noAO = true;
       scene.add(p);
       return p;

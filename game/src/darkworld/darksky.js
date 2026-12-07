@@ -11,7 +11,8 @@
 // It declares no uniforms of its own and calls nothing of the includer's: every name it defines starts with `dwSky`.
 // `noise` is the game's tiling RGB value noise (textures.js genCloudNoise: R, G, B independent fbm bands, repeat
 // wrap); `t` is the dome's own clock (seconds); `night` 0..1 as the dome has it; sunDir, moonDir unit vectors.
-// Cost: 8 noise fetches for the clouds (+1 for the moon's face at night), a few dozen ALU ops.
+// Cost: 8 noise fetches (horizon, clouds, their warp, the fires, the flash), +2 within ~25 deg of the black sun (its
+// flames), +1 on the moon's face at night; a few dozen ALU ops.
 export const DW_SKY_GLSL = /* glsl */`
 float dwSkyHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 mat2 dwSkyRot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
