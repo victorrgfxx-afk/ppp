@@ -12,7 +12,7 @@ import { forestCode } from '../geo/data.js';
 // it), and are drawn only where the eye looks into the dark world (the mask, state.js). No depth written.
 
 const COUNT = { 'Scăzută': 6, 'Medie': 9, 'Înaltă': 12, 'Ultra': 16 };
-const R_NEAR = 25, R_FAR = 120, R_LOSE = 140;   // (m) where they are placed, and how far out one is given up
+const R_NEAR = 14, R_FAR = 70, R_LOSE = 90;      // (V131: near enough to be seen at the game's 70-degree view)   // (m) where they are placed, and how far out one is given up
 const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };

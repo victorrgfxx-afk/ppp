@@ -692,19 +692,19 @@ class Dragon {
     this.legT = 0;
     if (rng() < 0.12) this.orbit = -this.orbit;
   }
-  // the low pass: a straight run past the eye 60-120 m to one side, 40-60 m over the ground (10 m more over the
+  // the low pass: a straight run past the eye 30-60 m to one side, 32-48 m over the ground (10 m more over the
   // forest's crowns), from far enough back to dive into it; it turns out to that start first if it is too close
   startPass(cam) {
     const rng = this.owner.rng;
     let dx = cam.x - this.p.x, dz = cam.z - this.p.z;
     const d = Math.hypot(dx, dz) || 1;
     dx /= d; dz /= d;
-    const side = rng() < 0.5 ? 1 : -1, off = 60 + 60 * rng();
+    const side = rng() < 0.5 ? 1 : -1, off = 30 + 30 * rng();
     const P = new THREE.Vector3(cam.x - dz * side * off, 0, cam.z + dx * side * off);
     const D = new THREE.Vector3(P.x - this.p.x, 0, P.z - this.p.z).normalize();
     let forest = 0;
     try { forest = this.owner.forestAt ? this.owner.forestAt(P.x, P.z) : 0; } catch { forest = 0; }
-    this.pass = { P, D, h: 40 + 20 * rng() + (forest ? 10 : 0), run: d > 650, roared: false, fired: false, t: 0, s: -d, minAgl: 1e9 };
+    this.pass = { P, D, h: 32 + 16 * rng() + (forest ? 10 : 0), run: d > 650, roared: false, fired: false, t: 0, s: -d, minAgl: 1e9 };
     this.mode = 'pass';
   }
   endPass(cam) { this.mode = 'cruise'; this.pass = null; this.pickWaypoint(cam); this.beats = 8; }
@@ -898,7 +898,7 @@ export class Dragons {
     this.fire = new Fire(scene, fn);
     this.fireRate = fn / 2.9;                     // (particles a second: a breath's 2.6 s fill most of the pool)
     this.time = 0; this.on = false; this.placed = false;
-    this.passIn = 40 + 50 * this.rng();
+    this.passIn = 12 + 8 * this.rng();                 // (V131: the first soon after that world opens to you)
     this.camPos = new THREE.Vector3(); this.camRight = new THREE.Vector3();
     this.lastPlace = -1;
   }
@@ -922,13 +922,14 @@ export class Dragons {
     const a = this.audio, ctx = a && a.ctx;
     const sound = world === 1 && !!ctx && ctx.state === 'running' && this.list.length > 0 && this.list[0].voice.ready();
     const S = { cam, time: this.time, now: sound ? ctx.currentTime : 0, sound, dist: 0, skin: 1 - 0.55 * clamp(night, 0, 1) };
-    // the low pass: every 40-90 s one of them, the one farthest out (room to line up and dive)
-    this.passIn -= dt;
+    // the low pass: every 35-75 s one of them (the first 12-20 s after that world opens to you), the one farthest out
+    // (room to line up and dive); the clock runs only in that world, not while it is seen through the portal
+    if (world === 1) this.passIn -= dt;
     if (this.passIn <= 0 && !this.list.some(d => d.mode === 'pass')) {
       let best = null, bd = -1;
       for (const d of this.list) { const dd = Math.hypot(d.p.x - cam.x, d.p.z - cam.z); if (dd > bd) { bd = dd; best = d; } }
       if (best) best.startPass(cam);
-      this.passIn = 40 + 50 * this.rng();
+      this.passIn = 35 + 40 * this.rng();
     }
     const placeNow = sound && (this.time - this.lastPlace > 0.1 || this.lastPlace < 0);
     for (const d of this.list) {
