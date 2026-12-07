@@ -165,7 +165,7 @@ function basaltTextures(R) {
     H[i] = 0.55 * low[i] + 0.3 * mid[i] + 0.18 * fine[i] - 0.05 * gro * patch;
     const v = 0.78 + 0.55 * (low[i] - 0.5) + 0.35 * (mid[i] - 0.5) + 0.3 * (fine[i] - 0.5) - 0.06 * gro * patch;
     const rust = smooth01((rustN[i] - 0.6) * 5) * 0.5;
-    d[i * 4] = Math.min(255, (44 + 30 * rust) * v); d[i * 4 + 1] = Math.min(255, (41 + 8 * rust) * v); d[i * 4 + 2] = Math.min(255, (50 - 6 * rust) * v); d[i * 4 + 3] = 255;
+    d[i * 4] = Math.min(255, (76 + 34 * rust) * v); d[i * 4 + 1] = Math.min(255, (72 + 8 * rust) * v); d[i * 4 + 2] = Math.min(255, (84 - 8 * rust) * v); d[i * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   // vesicles (pits) and pale feldspar specks
@@ -204,7 +204,7 @@ function masonryTextures(R) {
       const bulge = smooth01(dj / 7) * (0.75 + 0.25 * mid[i]);
       H[i] = bulge * 0.85 + 0.15 * low[i];
       const v = dj < 2 ? 0.22 : (0.6 + 0.4 * smooth01(dj / 5)) * t * (0.8 + 0.45 * (mid[i] - 0.5) + 0.3 * (low[i] - 0.5));
-      d[i * 4] = 46 * v; d[i * 4 + 1] = 43 * v; d[i * 4 + 2] = 50 * v; d[i * 4 + 3] = 255;
+      d[i * 4] = 80 * v; d[i * 4 + 1] = 76 * v; d[i * 4 + 2] = 86 * v; d[i * 4 + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
@@ -230,7 +230,7 @@ function paveTextures(R, glyphs) {
       const step = 2 * Math.PI / n * (0.75 + R() * 0.5), a1 = i === n - 1 ? off + 2 * Math.PI : a + step;
       const j = 0.009 / ((r0 + r1) / 2);   // the joint (half), as an angle
       const t = 0.72 + R() * 0.5, warm = (R() - 0.5) * 10;
-      g.fillStyle = `rgb(${(60 + warm) * t},${57 * t},${(64 - warm) * t})`; sector(g, r0 + 0.012, r1 - 0.012, a + j, a1 - j); g.fill();
+      g.fillStyle = `rgb(${(92 + warm) * t},${88 * t},${(98 - warm) * t})`; sector(g, r0 + 0.012, r1 - 0.012, a + j, a1 - j); g.fill();
       const hv = 150 + R() * 70; h.fillStyle = `rgb(${hv},${hv},${hv})`; sector(h, r0 + 0.012, r1 - 0.012, a + j, a1 - j); h.fill();
       // a crack across some
       if (R() < 0.18) {
@@ -899,7 +899,7 @@ export class Portal {
     rg.setIndex(ri);
     rg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, EB, 0), EB + 0.6);
     const D = DW.uniforms;
-    this.ringU = { uDPortalR: D.uDPortalR, uTime: { value: 0 }, uOpen: { value: 0 }, uCrackle: { value: 0 }, uGain: { value: 2.2 } };
+    this.ringU = { uDPortalR: D.uDPortalR, uTime: { value: 0 }, uOpen: { value: 0 }, uCrackle: { value: 0 }, uGain: { value: 1.8 } };
     this.ringMat = new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: this.ringU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     this.ring = new THREE.Mesh(rg, this.ringMat);
     this.ring.renderOrder = 3; this.ring.frustumCulled = true;
