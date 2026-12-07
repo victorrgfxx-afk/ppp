@@ -71,3 +71,30 @@ export function dwDarkCPU(C, dir, dist) {
 
 // switch worlds (the uniforms follow)
 export function setWorld(w) { DW.world = w ? 1 : 0; DW.uniforms.uDWorld.value = DW.world; }
+
+// (V131) Make a material belong to the dark world: what it draws shows only where the eye looks into that world (the
+// same per-pixel test as everything else: in the dark world everywhere but through the opening, in this one only
+// through it). Works for plain, instanced and skinned meshes of the built-in materials; chains a hook the material
+// already has and keeps programs apart. Shadows are not masked: switch castShadow with the world (DW.world).
+export function dwOnly(material) {
+  const prev = material.onBeforeCompile, key0 = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
+  material.onBeforeCompile = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
+    for (const k of ['uDWorld', 'uDPortalC', 'uDPortalN', 'uDPortalU', 'uDPortalV', 'uDPortalR']) sh.uniforms[k] = DW.uniforms[k];
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDwW;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  #ifdef USE_INSTANCING
+    vDwW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  #else
+    vDwW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDwW;\n' + DW_MASK_GLSL)
+      .replace('void main() {', `void main() {
+  { vec3 dwv = vDwW - cameraPosition; float dwd = length(dwv); if (dwDark(cameraPosition, dwv / max(dwd, 1e-4), dwd) < 0.5) discard; }`);
+  };
+  material.customProgramCacheKey = () => key0 + '|dwOnly';
+  material.needsUpdate = true;
+  return material;
+}
