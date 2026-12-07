@@ -36,6 +36,8 @@ import { prepareBiserica } from './biserica.js';
 import { prepareUrcus } from './urcus.js';
 import { prepareSonda } from './sonda.js';
 import { preparePortalGround } from '../darkworld/portal.js';
+import { dwRestyle } from '../darkworld/restyle.js';
+import { nwOnly } from '../darkworld/state.js';
 import { prepareMagazie } from './magazie.js';
 import { prepareReleu } from './releu.js';
 import { buildWagons } from './wagons.js';
@@ -125,6 +127,8 @@ export function buildGeoWorld(scene, world, quality, renderer, gt, log = () => {
   paintGravelBed(gt.splat);                             // the Prahova's gravel bed (the drone photos: bare at low water)
   if (GEO.W && gt.splatW) paintLawns(gt.splatW, GEO.W.ext);        // the lots in the world grid too (Strada Mihai Viteazul)
   const rm = makeRoadMaterials();
+  // (V133) beyond the portal: the asphalt cobbled, the concrete and the pavers flagged, the road markings gone
+  dwRestyle(rm.asphalt, 'cobble'); dwRestyle(rm.concrete, 'flag'); dwRestyle(rm.paving, 'flag'); nwOnly(rm.marking);
   buildRoads(B, world, rm);
   buildBanks(B, GEO.roadPlan, terrain);                 // the ground's own surface down from a road's edge where it still falls away
   // walkable surfaces of the landmarks (courts, raised sidewalks) take part in the ground height like bridge decks
@@ -134,6 +138,10 @@ export function buildGeoWorld(scene, world, quality, renderer, gt, log = () => {
   buildRail(B, lines, rm);
   const wagons = buildWagons(B, world);                   // the freight wagons on the station's sidings (the drone photos)
   const pm = makePropMaterials();
+  // (V133) the power lines - poles, lamps, insulators, towers, wires - of this world only (their metal and insulators
+  // made the lines' own first, so nothing else sharing those materials goes with them)
+  pm.metal = pm.metal.clone(); pm.insulator = pm.insulator.clone();
+  for (const m of [pm.pole, pm.metal, pm.insulator, pm.lamp, pm.lampC, pm.tower, pm.wire]) nwOnly(m);
   // small street furniture disappears sooner
   const small = [pm.pole, pm.lamp, pm.lampC, pm.insulator, pm.metal, rm.marking, rm.shoulder];
   for (const f of pm.fences) for (const m of [f.m, f.base].flat()) if (m) small.push(m);

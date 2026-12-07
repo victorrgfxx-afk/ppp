@@ -98,3 +98,31 @@ export function dwOnly(material) {
   material.needsUpdate = true;
   return material;
 }
+
+// (V133) The other way round: a material of this world only - what it draws shows where the eye looks into this world
+// and not into the dark one (cars, poles and wires, street lamps, road markings, people in today's clothes). Its
+// shadows: switch castShadow with the world (see main.js: modern things).
+export function nwOnly(material) {
+  if (material.userData.nwOnly) return material;
+  const prev = material.onBeforeCompile, key0 = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
+  material.onBeforeCompile = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
+    for (const k of ['uDWorld', 'uDPortalC', 'uDPortalN', 'uDPortalU', 'uDPortalV', 'uDPortalR']) sh.uniforms[k] = DW.uniforms[k];
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vNwW;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  #ifdef USE_INSTANCING
+    vNwW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  #else
+    vNwW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vNwW;\n' + DW_MASK_GLSL)
+      .replace('void main() {', `void main() {
+  { vec3 nwv = vNwW - cameraPosition; float nwd = length(nwv); if (dwDark(cameraPosition, nwv / max(nwd, 1e-4), nwd) > 0.5) discard; }`);
+  };
+  material.customProgramCacheKey = () => key0 + '|nwOnly';
+  material.userData.nwOnly = true;
+  material.needsUpdate = true;
+  return material;
+}

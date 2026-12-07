@@ -4,6 +4,7 @@ import { POWER } from '../power.js';
 import { TEX } from '../textures.js';
 import { M } from '../materials.js';
 import { rng } from '../util.js';
+import { dwRestyle } from '../darkworld/restyle.js';
 
 // Every OSM building footprint extruded with its levels, a plinth that follows the terrain,
 // window facades and hipped / gable / flat roofs from a rectangle decomposition of the footprint.
@@ -79,6 +80,7 @@ const WIN_EMIT = `
     vec3 wcol = mix(vec3(1.0, 0.6, 0.3), vec3(1.0, 0.84, 0.64), step(0.75, fract(wh * 7.13)));
     totalEmissiveRadiance += wcol * winGlass * lit * (1.4 + 1.6 * fract(wh * 3.7));
   }`;
+const FACADE_DARK = { facadeHouse: 'timber', facadeHouseB: 'stone', facadeBlock: 'stone', facadeWood: 'timber', facadeShingle: 'timber', facadeStamped: 'stone', facadeShingleP: 'timber', facadeInd: 'stone' };
 export function makeBuildingMaterials() {
   const facade = (key, extra = {}) => {
     const { noWin, ...mo } = extra;
@@ -103,9 +105,11 @@ export function makeBuildingMaterials() {
       };
       m.customProgramCacheKey = () => 'facadeMask' + (win ? 'W' : '');
     }
+    // (V133) beyond the portal: half-timbering on the houses, coursed stone on the rest (the windows kept)
+    dwRestyle(m, FACADE_DARK[key] ?? 'stone', { wallMask: !!TEX[key + 'R'] });
     return m;
   };
-  return {
+  const mats = {
     house: facade('facadeHouse'),
     houseB: facade('facadeHouseB'),
     block: facade('facadeBlock'),
@@ -137,6 +141,10 @@ export function makeBuildingMaterials() {
     gutter: new THREE.MeshStandardMaterial({ name: 'gutters', roughness: 0.45, metalness: 0.4, vertexColors: true, side: THREE.DoubleSide }),
     spire: new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.8, color: 0x8a8f94 }),
   };
+  // (V133) and slate on every pitched roof; the plinths and the stone cladding as coursed stone
+  for (const k of ['roofMetal', 'roofTiles', 'roofSeamFaded', 'roofMetalTile', 'roofHall', 'roofGalv', 'roofRust']) dwRestyle(mats[k], 'slate');
+  for (const k of ['plinth', 'plinthBrown', 'stone']) dwRestyle(mats[k], 'stone');
+  return mats;
 }
 
 function pushFace(B, material, pts, uvs, color, down = false) {
