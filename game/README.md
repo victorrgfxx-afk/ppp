@@ -853,6 +853,37 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * la Peugeot-ul de 500 km/h Stage 1 nu se simte sub ~360 km/h: până acolo îl limitează aderența (1,43 g), nu puterea. Se simte peste, și la limitator (500 → până la ~599 km/h dacă îi ridici harta);
     * interfața e un desen original („ECU LAB”, „FLASH OBD”), nu copia unui program sau a unui aparat real.
   * **Surse:** ghiduri generale: [Blackcircles](https://www.blackcircles.com/news/car-engine-remapping-guide), [DailyDriven](https://dailydriven.ro/en/ecu-stage-1-remapping-chip-tuning-guide-benefits-and-costs-1596166), [HP Academy](https://www.hpacademy.com/blog/what-is-a-stage-1-tune/); reguli la scriere: [ECUTools](https://ecutools.eu/publications/general-rules-and-safety-precautions-for-working-with-a-vehicle-when-reflashing-ecus), [MG Flasher](https://mgflasher.atlassian.net/wiki/spaces/MGFLASHER/pages/28737557/Vehicle+requirements+and+preparation+for+flashing); cifre pe motoare: [320d](https://chiptuningreseller.com/chip-tuning/cars/bmw/3-serie/e9x-2005-2010/320d/787), [118d](https://chiptuningreseller.com/chip-tuning/cars/bmw/1-serie/e8x-lci-2007-2011/118d/691), [508 2.0 HDi](https://chiptuningreseller.com/chip-tuning/cars/peugeot/508/ph1-2011-2014/20-hdi/3895), [Focus 1.6 TDCi](https://chiptuningreseller.com/chip-tuning/cars/ford/focus/364-ii-2004-2010/1917-16-tdci/1917), [Kuga 2.0 TDCi](https://ndautorepairs.co.uk/remapping/ford-kuga-2008-2013-2-0-tdci-140hp/), [Golf IV 1.9 TDI](https://chiptuningreseller.com/chip-tuning/cars/volkswagen/golf/golf-iv-1997-2003/19-tdi/5057), [T5 2.0 TDI](https://lessandmore.file-service.com/tuning-specs/volkswagen/transporter-multivan/t5-2009-2015/20-tdi-cr-140hp), [A 180 CDI](https://byteflash.co.uk/tuning-files/mercedes/a/w169-2004-2012/180-cdi-109hp/), [Kangoo 1.5 dCi](https://chiptuningreseller.com/chip-tuning/cars/renault/kangoo-express-van-van/881-2013/4248-15-dci/4248), [Doblò 1.3 Multijet](https://chiptuningreseller.com/chip-tuning/cars/fiat/doblo/2015-2020/13-multijet/19306), [Sandero 0.9 TCe](https://ndautorepairs.co.uk/remapping/dacia-sandero-2016-2020-0-9-tce-90hp/), [Corsa 1.2](https://lessandmore.file-service.com/tuning-specs/opel/corsa/c-2000-2006/12i-16v-75hp), [Logan 1.4](https://activemotion-performance.file-service.com/en/tuning-specs/dacia/logan/2004-2012/14i-75hp), [GLS 600](https://chiptuningreseller.com/chip-tuning/cars/mercedes-benz/gls/5502-2023/22767-600-maybach-euro-6d-isc-fcm-2023/22767), [CFORCE 520](https://www.cfmoto.com.au/model/cforce-520).
+* **Lumea de dincolo prinde viață: cavaleri, dragoni, stafii (V131)** (`src/darkworld/` nou: `knights.js`, `dragons.js`, `wraiths.js`; `state.js` (`dwOnly`), `src/main.js`):
+  * **Doar acolo:**
+    * fiecare creatură se vede numai unde privirea intră în lumea de dincolo, prin același test pe fiecare pixel (`dwOnly`, care merge pe obiecte simple, instanțiate și cu schelet);
+    * din lumea ta le vezi doar prin portal;
+    * umbrele lor apar doar în lumea lor.
+  * **Cavalerii negri:**
+    * armură de plăci înnegrită, coifuri cu coarne și fanta în T care arde roșu;
+    * tunici purpurii cu un blazon original: un soare negru frânt;
+    * spade mari, halebarde, scuturi;
+    * desenați toți cu 10 apeluri de desen (obiecte instanțiate), ~1.700 de triunghiuri fiecare.
+  * **Patrulele:**
+    * 2–4 cavaleri în șir, pe marginea drumurilor reale ale hărții: urmează intersecțiile și se întorc la capetele de drum;
+    * apar la 40–160 m, unde nu te uiți;
+    * după calitate, sunt 6–16 cavaleri.
+    * Dacă te apropii sub 12 m, se opresc, se întorc spre tine, iar conducătorul ridică spada; după ~5 s își reiau marșul.
+  * **Paznicii portalului:**
+    * doi cavaleri de partea cealaltă a deschiderii, cu fața spre ea și spadele înfipte în piatră;
+    * își întorc coiful după tine;
+    * din lumea ta îi vezi prin portal când urci pe dais.
+  * **Dragonii:**
+    * 2–3 dragoni din solzi de obsidian, cu cusături de jăratic pe burtă și pe gât, coarne, ochi aprinși, aripi de liliac cu degete osoase și coadă lungă;
+    * fiecare e un singur obiect cu schelet: 26 de oase, ~4.300 de triunghiuri, totul procedural;
+    * zboară în cercuri largi, la 300–900 m de tine și 125–300 m deasupra solului, se înclină în viraje și bat din aripi.
+    * O dată la 35–75 s, unul coboară în picaj (primul la 12–20 s după ce intri în lumea de dincolo): trece la 30–60 m în lateral și 32–48 m deasupra solului, răcnește și scuipă foc 2–3 s. Nu coboară niciodată sub 30 m.
+  * **Stafiile:**
+    * 6–16 figuri cu glugă, palide, fără picioare, cu poalele destrămate în fâșii;
+    * plutesc încet prin păduri, la 14–70 m de tine;
+    * se văd puțin ziua și bine la apus și noaptea.
+  * **Sunetul (procedural):** doar în lumea de dincolo, toate din locul lor, cu ecoul ei:
+    * cavalerii: pașii, armura și sunetul spadei (−9,5 dBFS la 3 m);
+    * dragonii: bătaia aripilor, răcnetul (−6 dBFS la 60 m, se aude slab până la 1,5 km) și focul.
 * **Portalul de pe deal și lumea de dincolo: aceeași hartă, 1:1, în stil dark fantasy, puțin pixelată (V130)** (`src/darkworld/` nou: `state.js`, `portal.js`, `loading.js`, `darkpass.js`, `darksky.js`, `embers.js`, `darkaudio.js`; `src/post.js`, `src/sky.js`, `src/geo/index.js`, `src/main.js`):
   * **Unde:**
     * la pinul tău, 45°07'16.1"N 25°41'55.7"E (45.121139, 25.698806), care cade în joc la (−242,3; −1724,7);
