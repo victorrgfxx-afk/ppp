@@ -833,6 +833,7 @@ async function main() {
   // sky's), the embers and ash in that world's air (embers.js), its sound (darkaudio.js), the short loading as you
   // step through (loading.js)
   const portal = new Portal(scene);
+  portal.register(world);                              // (its pillars and walls solid, its terrace, dais and stair walked on)
   const embers = new Embers(scene, Q.label);
   const darkAudio = new DarkAudio(audio);
   const portalLoading = new PortalLoading();
@@ -843,6 +844,7 @@ async function main() {
     PHOTO_VIEWS.push({ portal: true, x: C.x + n.x / L * 24, z: C.z + n.z / L * 24, yaw: Math.atan2(n.x / L, n.z / L), pitch: 0.05, label: 'Portal — portalul spre lumea de dincolo' });
   }
   let darkFlashT = 6 + Math.random() * 10, darkFlash = 0, portalHint = false;
+  const portalQueue = [];                              // (a step back through it while the loading card is up waits its turn)
   const _pf = new THREE.Frustum(), _pm = new THREE.Matrix4(), _psph = new THREE.Sphere();
   // can the opening be seen: open, in the view's frustum, near enough to cover a few pixels (beyond ~1.5 km it is
   // smaller than two)
@@ -2103,8 +2105,10 @@ async function main() {
       // that world can show (no cost otherwise), its embers, its lightning (crimson, with thunder after the distance's
       // delay), its sound
       DW.uniforms.uDTime.value = t;
+      portal.night = night;
       const pev = portal.update(dt, camera);
-      if (pev && !portalLoading.active) crossPortal(pev === 'enter');
+      if (pev) portalQueue.push(pev);
+      if (portalQueue.length && !portalLoading.active) { portalQueue.shift(); crossPortal(DW.world === 0); }   // (each step through it turns the world over)
       if (DW.world === 1 && !paused && (darkFlashT -= dt) <= 0) {
         darkFlashT = 7 + Math.random() * 18; darkFlash = 1;
         const km = 0.6 + Math.random() * 2.4;
