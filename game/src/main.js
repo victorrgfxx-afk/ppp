@@ -22,6 +22,7 @@ import { Knights } from './darkworld/knights.js';
 import { Dragons } from './darkworld/dragons.js';
 import { Wraiths } from './darkworld/wraiths.js';
 import { Medieval } from './darkworld/medieval.js';
+import { dwRestyle } from './darkworld/restyle.js';
 import { addHillClear } from './geo/hillwood.js';
 import { SnowTrail } from './snowtrail.js';
 import { SnowProbe, SnowPack } from './snowprobe.js';
@@ -846,6 +847,10 @@ async function main() {
   const knights = new Knights(scene, { audio, groundAt, quality: Q.label });
   const dragons = new Dragons(scene, { audio, groundAt, quality: Q.label });
   const wraiths = new Wraiths(scene, { groundAt, quality: Q.label });
+  // (V133) the hand-built street round the house restyled too (its materials are the shared ones, materials.js): the
+  // asphalt cobbled, the pavers flagged, the curbs stone, the plaster half-timbered or stone, the roofs slate
+  dwRestyle(M.asphalt, 'cobble'); dwRestyle(M.pavers, 'flag'); dwRestyle(M.curb, 'stone');
+  dwRestyle(M.stuccoWhite, 'timber'); dwRestyle(M.stuccoGray, 'stone'); dwRestyle(M.roofPhoto, 'slate');
   // (V133) and its houses changed: turrets on the larger ones, torches on the corners (restyle.js: their skins)
   const medieval = new Medieval(scene, { groundAt, quality: Q.label });
   const darkAudio = new DarkAudio(audio);
