@@ -21,6 +21,7 @@ import { DarkAudio } from './darkworld/darkaudio.js';
 import { Knights } from './darkworld/knights.js';
 import { Dragons } from './darkworld/dragons.js';
 import { Wraiths } from './darkworld/wraiths.js';
+import { Medieval } from './darkworld/medieval.js';
 import { addHillClear } from './geo/hillwood.js';
 import { SnowTrail } from './snowtrail.js';
 import { SnowProbe, SnowPack } from './snowprobe.js';
@@ -845,6 +846,8 @@ async function main() {
   const knights = new Knights(scene, { audio, groundAt, quality: Q.label });
   const dragons = new Dragons(scene, { audio, groundAt, quality: Q.label });
   const wraiths = new Wraiths(scene, { groundAt, quality: Q.label });
+  // (V133) and its houses changed: turrets on the larger ones, torches on the corners (restyle.js: their skins)
+  const medieval = new Medieval(scene, { groundAt, quality: Q.label });
   const darkAudio = new DarkAudio(audio);
   const portalLoading = new PortalLoading();
   portal.onOpen = () => { if (audio.ctx) { darkAudio.attach(); darkAudio.opening(); } };
@@ -2663,7 +2666,7 @@ async function main() {
       post.setDark(dv || portalLoading.active);
       embers.update(paused ? 0 : dt, camera, dv);
       const dwc = { camera, active: dv, world: DW.world, night, t }, ddt = paused ? 0 : dt;
-      knights.update(ddt, dwc); dragons.update(ddt, dwc); wraiths.update(ddt, dwc);
+      knights.update(ddt, dwc); dragons.update(ddt, dwc); wraiths.update(ddt, dwc); medieval.update(ddt, dwc);
     }
     post.lens.aim(camera);
     post.composer.render(dt);
@@ -2684,7 +2687,7 @@ async function main() {
   }
 
   // automated test hooks (used by tools/test.mjs)
-  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, setModernShadows, modernMeshes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
+  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, medieval, setModernShadows, modernMeshes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
 }
 
 main().catch((e) => {

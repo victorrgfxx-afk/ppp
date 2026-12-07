@@ -24,6 +24,8 @@ export const DW = {
 // The mask. A ray from the eye C along the unit direction dir, to a surface at distance dist along it (a huge
 // number - 1e9 - for the sky and the far relief): does it cross the portal's opening on its way?
 export const DW_MASK_GLSL = /* glsl */`
+#ifndef DW_MASK
+#define DW_MASK
 uniform float uDWorld;
 uniform vec3 uDPortalC;
 uniform vec3 uDPortalN;
@@ -50,6 +52,7 @@ float dwDark(vec3 C, vec3 dir, float dist) {
   float t = dwThrough(C, dir, dist);
   return mix(t, 1.0 - t, uDWorld);
 }
+#endif
 `;
 
 // the same test on the CPU (crossing, sound, tests): 1 where the dark world shows along the ray, else 0 (hard edge)
