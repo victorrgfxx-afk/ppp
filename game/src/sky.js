@@ -132,8 +132,10 @@ void main() {
   // below horizon: the ground bounce (used by reflections / env map)
   col = mix(uGround, col, smoothstep(-0.06, 0.005, y));
   // (V130) the dark world's sky where the eye looks into that world (darkworld/state.js) - its own radiance, not
-  // this weather's brightness; never in the environment map's pass (the scene's light stays this world's)
-  if (uEnvPass < 0.5) col = mix(col, dwSky(d, uSunDir, uMoonDir, uNight, uTime, uNoise) / max(uBright, 1e-3), dwDark(cameraPosition, d, 1e9));
+  // this weather's brightness; never in the environment map's pass (the scene's light stays this world's). (At night
+  // main.js points uSunDir at the moon - the key light then - so the black sun is told the sun is down: the blood
+  // moon shows there, not the sun's corona.)
+  if (uEnvPass < 0.5) col = mix(col, dwSky(d, uNight > 0.5 ? vec3(0.0, -1.0, 0.0) : uSunDir, uMoonDir, uNight, uTime, uNoise) / max(uBright, 1e-3), dwDark(cameraPosition, d, 1e9));
   gl_FragColor = vec4(col * uBright, 1.0);
 }`;
 
