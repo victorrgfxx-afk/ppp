@@ -1356,6 +1356,7 @@ async function main() {
   // ---------- UI wiring ----------
   const begin = () => {
     audio.start();
+    darkAudio.attach();                                 // (V130: its bus and reverb made now, not as a hitch later)
     input.enabled = true;
     input.requestLock();
     paused = false; started = true;

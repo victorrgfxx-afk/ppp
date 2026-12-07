@@ -158,7 +158,8 @@ export class DarkAudio {
 
   // Per frame. dt: s (unused: the audio clock rules); camera: the three.js camera (its matrixWorld); portal: { pos,
   // normal, openness 0..1 }; world: 0|1 - a change switches the worlds (setWorld). A few setTargetAtTime calls, the
-  // crackle's bursts a little ahead, now and then the bell or the choir's chord; nothing is allocated.
+  // crackle's bursts a little ahead, now and then the bell or the choir's chord; no objects, arrays or closures are
+  // made (only the engine's own boxing of the doubles crossing into the browser, e.g. ctx.currentTime: ~24 B).
   update(dt, { camera, portal, world } = {}) {
     if (!this.ctx) { this.attach(); if (!this.ctx) return; }
     const now = this.ctx.currentTime;
