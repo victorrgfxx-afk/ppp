@@ -25,7 +25,8 @@ const GAP = 2.2;              // m between the knights of a file
 const SPAWN_MIN = 40, SPAWN_MAX = 160, DESPAWN = 220;   // m from the eye
 const VIEW_NEAR = 75;         // m: right in front of the eye, a patrol appears only beyond this (no popping in)
 const HALT_R = 12, HALT_CLEAR = 18, HALT_T = 4.8, REARM_T = 30;   // m, m, s, s: the halt when the eye comes near
-const SENT_B = 3.5, SENT_A = 2.2, SENT_LOOK = 25;       // m: the sentinels, in front of the opening and to its sides
+const SENT_B = 3.2, SENT_A = 1.75, SENT_LOOK = 25;      // m: the sentinels, out from the opening and to its sides (V131: close enough to its
+                                                        // axis to be seen through it from the village's side)
 const STEP_R = 40;            // m: footfalls are heard within this
 const STEP_GAIN = 0.36, RING_GAIN = 0.34;   // the buffers peak at 1: at 3 m and nearer -8.9 and -9.4 dBFS
 const CELL = 32;              // m: the road index' cells
@@ -472,7 +473,8 @@ export class Knights {
     this.nPatrols = q[0]; this.minK = q[1]; this.maxK = q[2];
     this.capacity = this.nPatrols * this.maxK + 2;
     this.haltDist = HALT_R;          // m: the eye this near halts a patrol (0: never)
-    this.sentinelSide = 1;           // +1: the sentinels on the opening's +N side (where the stair runs down), -1: behind
+    this.sentinelSide = -1;          // -1: behind the opening as you come from the village (seen through it from this world, the
+                                     // path between them once you are through), +1: on the stair's side
     this._t = 0; this._count = 0; this._cast = null; this._shown = true;
     this._roads = null; this._grid = null;
     this._sound = null; this._bufs = null;
@@ -651,13 +653,14 @@ export class Knights {
     return Number.isFinite(y) ? y : 0;
   }
 
-  // ---- the sentinels: either side of the path in front of the gate, facing out along the opening's normal ----
+  // ---- the sentinels: either side of the path on one side of the gate, facing the opening ----
   _updateSentinels(dt, cam) {
     const u = DW.uniforms, C0 = u.uDPortalC.value, N = u.uDPortalN.value, U = u.uDPortalU.value;
     const nl = Math.hypot(N.x, N.z);
     this._sentOn = (C0.x !== 0 || C0.z !== 0) && nl > 1e-3;   // the portal sets its frame; until then there is none
     if (!this._sentOn) return;
-    const nx = N.x / nl * this.sentinelSide, nz = N.z / nl * this.sentinelSide, yaw = Math.atan2(nx, nz), kk = Math.min(1, dt * 3);
+    // (V131: they stand on sentinelSide and face the opening - whoever comes through it, and the eye that looks through it)
+    const nx = N.x / nl * this.sentinelSide, nz = N.z / nl * this.sentinelSide, yaw = Math.atan2(-nx, -nz), kk = Math.min(1, dt * 3);
     for (let i = 0; i < 2; i++) {
       const K = this._sentinels[i], side = i ? 1 : -1;
       K.x = C0.x + nx * SENT_B + U.x * SENT_A * side; K.z = C0.z + nz * SENT_B + U.z * SENT_A * side;
