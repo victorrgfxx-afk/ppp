@@ -25,10 +25,11 @@ vec3 dwSky(vec3 d, vec3 sunDir, vec3 moonDir, float night, float t, sampler2D no
   float az = atan(d.z, d.x);
   float burn = texture2D(noise, vec2(cos(az), sin(az)) * 0.37 + 0.21).b;
   burn = 0.55 + 0.9 * smoothstep(0.38, 0.68, burn);
-  // the vault: black-violet overhead, crimson low down; under the horizon the haze over the land
-  vec3 col = mix(vec3(0.30, 0.032, 0.028) * burn, vec3(0.07, 0.011, 0.042), smoothstep(0.0, 0.2, hy));
-  col = mix(col, vec3(0.011, 0.0045, 0.019), smoothstep(0.14, 0.72, hy));
-  col = mix(vec3(0.085, 0.012, 0.022) * burn, col, smoothstep(-0.1, 0.0, y));
+  // the vault (V131: purple - the user's wish): black-violet overhead, a glowing mauve-purple low down; under the
+  // horizon the haze over the land
+  vec3 col = mix(vec3(0.20, 0.05, 0.30) * burn, vec3(0.06, 0.015, 0.09), smoothstep(0.0, 0.2, hy));
+  col = mix(col, vec3(0.012, 0.005, 0.028), smoothstep(0.14, 0.72, hy));
+  col = mix(vec3(0.06, 0.018, 0.085) * burn, col, smoothstep(-0.1, 0.0, y));
 
   // a few faint stars in the gaps (the clouds cover them below)
   vec3 sq = d * 150.0;
@@ -52,20 +53,20 @@ vec3 dwSky(vec3 d, vec3 sunDir, vec3 moonDir, float night, float t, sampler2D no
   dens *= 1.0 - 0.9 * sunUp * smoothstep(0.988, 0.9975, mu + rag);
   dens *= 1.0 - 0.75 * step(0.001, night) * smoothstep(0.990, 0.9985, mm + rag);
   float thick = smoothstep(0.47, 0.75, c);
-  // lit from below in crimson: the land's fires, brighter low over the horizon and under some patches (a town
+  // lit from below in purple (V131; crimson before): the land's fires, brighter low over the horizon and under some patches (a town
   // burning), the thick cores dark, the ragged edges catching most of the glow
   float low = 1.0 - smoothstep(0.0, 0.5, hy);
   float fire = smoothstep(0.45, 0.72, texture2D(noise, q * 0.31 + 0.17).b);
-  vec3 under = vec3(0.36, 0.045, 0.03) * (0.22 + 0.78 * low) * (0.5 + 1.0 * fire) * mix(1.0, burn, low);
-  vec3 cloud = mix(under, vec3(0.009, 0.0035, 0.008), thick * 0.88);
-  cloud += vec3(0.30, 0.05, 0.025) * dens * (1.0 - dens) * 2.0 * (0.25 + 0.75 * low);
+  vec3 under = vec3(0.26, 0.07, 0.40) * (0.22 + 0.78 * low) * (0.5 + 1.0 * fire) * mix(1.0, burn, low);
+  vec3 cloud = mix(under, vec3(0.008, 0.004, 0.014), thick * 0.88);
+  cloud += vec3(0.22, 0.06, 0.32) * dens * (1.0 - dens) * 2.0 * (0.25 + 0.75 * low);
   // the blood moon reddens the cloud round it
   cloud += vec3(0.32, 0.03, 0.02) * pow(max(mm, 0.0), 40.0) * (1.0 - thick) * 0.5 * night;
   // lightning (uDFlash): the deck lit from within, most where this flash is (a patch picked anew every ~2.5 s)
   float fp = texture2D(noise, q * 0.23 + floor(t * 0.41) * vec2(0.173, 0.291)).r;
   float fl = uDFlash * (0.15 + 1.5 * smoothstep(0.46, 0.62, fp));
-  cloud += vec3(1.0, 0.3, 0.32) * fl * (0.1 + 0.6 * dens * (1.0 - thick) + 0.25 * thick) * 0.4;
-  col += vec3(0.4, 0.06, 0.1) * uDFlash * 0.06;
+  cloud += vec3(0.75, 0.5, 1.0) * fl * (0.1 + 0.6 * dens * (1.0 - thick) + 0.25 * thick) * 0.4;
+  col += vec3(0.25, 0.1, 0.4) * uDFlash * 0.06;
   col = mix(col, cloud, dens * smoothstep(-0.02, 0.1, y));
 
   // the blood moon: large (~7 deg across), deep red, its maria dark, its limb darker; veiled by the thinner cloud
@@ -99,8 +100,8 @@ vec3 dwSky(vec3 d, vec3 sunDir, vec3 moonDir, float night, float t, sampler2D no
       float flick = 0.88 + 0.12 * sin(t * 7.0 + f2 * 9.0);
       vec3 cor = vec3(5.0, 2.1, 0.7) * exp(-x * 22.0) * flick
                + vec3(2.2, 0.42, 0.08) * exp(-x / (0.08 + 0.9 * flame * flame)) * flick
-               + vec3(0.6, 0.06, 0.025) * exp(-x / (0.5 + 1.2 * flame))
-               + vec3(0.18, 0.02, 0.012) * exp(-x * 0.3);
+               + vec3(0.55, 0.08, 0.3) * exp(-x / (0.5 + 1.2 * flame))
+               + vec3(0.15, 0.03, 0.14) * exp(-x * 0.3);
       col += cor * sunUp;
       col = mix(col, vec3(0.0), (1.0 - smoothstep(0.985, 1.0, sa)) * sunUp);
     }

@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GEO } from '../geo/data.js';
 import { DW, dwOnly } from './state.js';
 
-// (V131) The dark knights: the world beyond the portal is held. Patrols of two to four knights march in file, in step,
-// along the map's real roads near the eye; two sentinels stand guard either side of the path in front of the gate.
-// Blackened plate (rust creeping at the edges), a great helm with a T-visor glowing red from within, horns and a
-// serrated crest, big layered pauldrons, a tattered dark-crimson cape and tabard bearing the house's sign - a black sun,
-// broken in two - and a greatsword or a halberd, some with a kite shield. Everything is procedural (no assets).
+// (V131) The knights of the world beyond the portal. Patrols of two to four knights march in file, in step, along
+// the map's real roads near the eye; two sentinels stand guard either side of the path beyond the gate. (V131, the
+// user's wish: knights, not villains.) Bright grey plate - fluted breastplate, rivets, mail at the neck and under the
+// fauld, couters and poleyns with fans, lamed gauntlets and sabatons - a bascinet with its visor down (a dark eye slit,
+// breaths) and a white-and-blue plume, a blue cape and tabard trimmed in gold bearing the order's sign - a golden sun -
+// a sword in its scabbard at the hip, and a greatsword or a halberd, some with a kite shield. Everything is procedural.
 //
 // - Cost: one InstancedMesh per body part, shared by every knight (torso, helm, upper and lower arms, thighs, shins,
 //   the cloth, greatsword, halberd, shield: 10 draw calls for all of them). Each frame every knight's pose (the walk:
@@ -16,7 +17,7 @@ import { DW, dwOnly } from './state.js';
 // - Feet planted: the pelvis is lifted each frame exactly so the lowest point of either sole touches the ground
 //   (groundAt, the lower of the samples under heel and toe): one foot is always on it, none ever floats.
 // - Sound (only in the dark world): the nearest patrol's footfalls - they march in step, so one event per step for
-//   the whole file - and the leader's sword ringing as he raises it; short buffers rendered once, three nodes per event.
+//   the whole file - and the leader's sword ringing as he raises it in salute; short buffers rendered once.
 
 // ---- tuning ----
 const PATROLS = { 'Scăzută': [2, 2, 3], 'Medie': [3, 2, 4], 'Înaltă': [3, 3, 4], 'Ultra': [4, 3, 4] };   // patrols, knights min, max
@@ -44,11 +45,12 @@ const GREAT = 0, HALBERD = 1;
 
 // ---- colours (sRGB, made linear by THREE.Color) and materials per vertex: [metalness, roughness, emissive] ----
 const C = (h) => new THREE.Color(h);
-const STEEL = C(0x1e1f24), STEEL_HI = C(0x46474e), EDGE = C(0x6c6e76), RUST = C(0x7a2e14), LEATHER = C(0x2b1b12),
-  BRASS = C(0x5a4524), CRIMSON = C(0x84121b), CRIMSON_DK = C(0x4e0b11), SIGIL = C(0x070707), HORN = C(0x17120e),
-  HORN_TIP = C(0x4c4134), WOOD = C(0x2e1d12), GLOW = C(0xff1206);
-const PLATE = [0.75, 0.38, 0], RIDGE = [0.8, 0.3, 0], HIDE = [0, 0.8, 0], BONE = [0.05, 0.55, 0], LIT = [0, 1, 1],
-  BLADE = [0.85, 0.25, 0], TIMBER = [0, 0.85, 0], PAINT = [0, 0.7, 0], CLOTH = [0, 0.92, 0];
+const STEEL = C(0x8b8e95), STEEL_HI = C(0xbcbfc6), EDGE = C(0xe0e2e7), RUST = C(0x4f4a44), LEATHER = C(0x4a2f1e),
+  BRASS = C(0xb08b3a), BLUE = C(0x1f418c), BLUE_DK = C(0x142c5e), GOLD = C(0xd4a73c), MAIL = C(0x5e6168),
+  SLIT = C(0x0a0b0d), PLUME = C(0xebe8e1), PLUME_B = C(0x2b50aa), WOOD = C(0x5a3d22);
+const PLATE = [0.55, 0.36, 0], RIDGE = [0.62, 0.28, 0],   // (grey whatever light there is: not a mirror of a dark sky)
+  HIDE = [0, 0.8, 0], MAILP = [0.7, 0.62, 0], FEATHER = [0, 0.9, 0],
+  BLADE = [0.85, 0.25, 0], TIMBER = [0, 0.85, 0], PAINT = [0, 0.7, 0], CLOTH = [0, 0.92, 0], GILT = [0.6, 0.4, 0];
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -106,32 +108,13 @@ function X(px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 
 }
 // rust creeping up from a plate's lower edge: full k at y0 and below, none from y1 up (the primitive's own y)
 function rustLo(base, y0, y1, k) { return (x, y) => _bc.copy(base).lerp(RUST, k * clamp((y1 - y) / (y1 - y0), 0, 1)); }
-// a tapered tube from a to b (horns)
-function seg(b, a, c, r0, r1, col, pbr) {
-  const d = new THREE.Vector3().subVectors(c, a), len = d.length();
-  const m = new THREE.Matrix4().compose(new THREE.Vector3().addVectors(a, c).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), new THREE.Vector3(1, 1, 1));
-  b.add(new THREE.CylinderGeometry(r1, r0, len, 5, 1, true), m, col, pbr);
-}
 const shape = (pts) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
 
-// the house's sign: a black sun with twelve rays, broken in two by a jagged crack - two shapes, drawn a little apart
-function sigil(r) {
-  const rays = 12, r0 = r * 0.6, c0 = Math.PI / 2 + 0.35, TAU = Math.PI * 2;
-  const rad = (a) => { const f = (((a / TAU) * rays) % 1 + 1) % 1; return r0 + (r - r0) * (1 - Math.abs(2 * f - 1)); };
-  const P = (a) => new THREE.Vector2(Math.cos(a) * rad(a), Math.sin(a) * rad(a));
-  const top = P(c0), bot = P(c0 + Math.PI);
-  const d = bot.clone().sub(top).normalize(), perp = new THREE.Vector2(-d.y, d.x);
-  const zig = [[0.18, 0.1], [0.34, -0.09], [0.5, 0.07], [0.66, -0.1], [0.82, 0.06]].map(([t, o]) => top.clone().lerp(bot, t).addScaledVector(perp, o * r));
-  const A = [], B = [];
-  for (let i = 0; i < rays * 2; i++) {          // the rim: valleys (even) and ray tips (odd), by angle from the crack's top
-    const a = (i / (rays * 2)) * TAU, rel = ((a - c0) % TAU + TAU) % TAU;
-    if (rel > 1e-3 && rel < Math.PI - 1e-3) A.push([rel, P(a)]); else if (rel > Math.PI + 1e-3 && rel < TAU - 1e-3) B.push([rel, P(a)]);
-  }
-  A.sort((p, q) => p[0] - q[0]); B.sort((p, q) => p[0] - q[0]);
-  const ha = [top, ...A.map(p => p[1]), bot, ...zig.slice().reverse()];
-  const hb = [bot, ...B.map(p => p[1]), top, ...zig];
-  const g = r * 0.035, ma = new THREE.Vector2(Math.cos(c0 + Math.PI / 2), Math.sin(c0 + Math.PI / 2)).multiplyScalar(g);
-  return [new THREE.Shape(ha.map(p => p.clone().add(ma))), new THREE.Shape(hb.map(p => p.clone().sub(ma)))];
+// the order's sign: a golden sun, twelve rays round a disk
+function sunSign(r) {
+  const rays = 12, r0 = r * 0.6, TAU = Math.PI * 2, pts = [];
+  for (let k = 0; k < rays * 2; k++) { const a = Math.PI / 2 + (k / (rays * 2)) * TAU, rr = k % 2 ? r0 : r; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  return [shape(pts)];
 }
 
 // a kite shield's outline, scaled by s about a point a little below its strap
@@ -143,28 +126,42 @@ function kite(s) {
 
 function buildTorso() {
   const b = new Builder(), v2 = (a) => a.map(([r, y]) => new THREE.Vector2(r, y));
+  const rivet = (x, y, z) => b.add(new THREE.SphereGeometry(0.009, 5, 3), X(x, y, z), STEEL_HI, RIDGE);
   // the cuirass: a lathe (a full chest over a narrower waist) flattened front to back; a ridge down the breastplate
-  b.add(new THREE.LatheGeometry(v2([[0.13, 0.04], [0.168, 0.09], [0.182, 0.17], [0.2, 0.28], [0.205, 0.38], [0.186, 0.46], [0.12, 0.53]]), 10),
-    X(0, 0, 0, 0, 0, 0, 1, 1, 0.72), rustLo(STEEL, 0.04, 0.1, 0.4), PLATE);
-  b.add(new THREE.BoxGeometry(0.022, 0.36, 0.022), X(0, 0.3, 0.142, -0.06, Math.PI / 4, 0), STEEL_HI, RIDGE);
-  // the fauld: a flared skirt of lames over the hips, rust along its hem
-  b.add(new THREE.LatheGeometry(v2([[0.215, -0.15], [0.2, -0.08], [0.186, 0.0], [0.17, 0.08]]), 10), X(0, 0, 0, 0, 0, 0, 1, 1, 0.74), rustLo(STEEL, -0.15, -0.09, 0.55), PLATE);
-  b.add(new THREE.CylinderGeometry(0.205, 0.209, 0.022, 10, 1, true), X(0, -0.08, 0, 0, 0, 0, 1, 1, 0.74), STEEL_HI, RIDGE);
-  b.add(new THREE.CylinderGeometry(0.19, 0.194, 0.022, 10, 1, true), X(0, -0.005, 0, 0, 0, 0, 1, 1, 0.74), STEEL_HI, RIDGE);
-  // the belt (over the tabard) and its buckle
-  b.add(new THREE.CylinderGeometry(0.18, 0.18, 0.045, 10, 1, true), X(0, 0.095, 0, 0, 0, 0, 1, 1, 0.78), LEATHER, HIDE);
-  b.add(new THREE.BoxGeometry(0.055, 0.05, 0.016), X(0, 0.095, 0.143), BRASS, [0.6, 0.45, 0]);
-  // the gorget
-  b.add(new THREE.CylinderGeometry(0.098, 0.155, 0.1, 8, 1, true), X(0, 0.535, 0, 0, 0, 0, 1, 1, 0.88), rustLo(STEEL_HI, -0.05, 0.05, 0.3), RIDGE);
-  // the pauldrons: a dome tipped towards the neck, two lames below it, a spike, a raised guard by the neck
+  b.add(new THREE.LatheGeometry(v2([[0.13, 0.04], [0.168, 0.09], [0.182, 0.17], [0.2, 0.28], [0.205, 0.38], [0.186, 0.46], [0.12, 0.53]]), 12),
+    X(0, 0, 0, 0, 0, 0, 1, 1, 0.72), rustLo(STEEL, 0.04, 0.1, 0.25), PLATE);
+  b.add(new THREE.BoxGeometry(0.02, 0.36, 0.02), X(0, 0.3, 0.142, -0.06, Math.PI / 4, 0), STEEL_HI, RIDGE);
+  // the breastplate's fluting (four ridges fanning up from the waist) and the plackart's edge across its lower half
+  for (const [x, rz] of [[-0.11, 0.2], [-0.055, 0.09], [0.055, -0.09], [0.11, -0.2]]) b.add(new THREE.BoxGeometry(0.012, 0.24, 0.012), X(x, 0.29, 0.135 - Math.abs(x) * 0.25, -0.08, 0, rz), STEEL_HI, RIDGE);
+  b.add(new THREE.CylinderGeometry(0.187, 0.19, 0.016, 12, 1, true, -1.2, 2.4), X(0, 0.17, 0, 0, 0, 0, 1, 1, 0.74), STEEL_HI, RIDGE);
+  for (const x of [-0.14, -0.07, 0.07, 0.14]) rivet(x, 0.46, 0.105 - Math.abs(x) * 0.2);
+  // the fauld: a flared skirt of lames over the hips, its rivets; mail hanging below it
+  b.add(new THREE.LatheGeometry(v2([[0.215, -0.15], [0.2, -0.08], [0.186, 0.0], [0.17, 0.08]]), 12), X(0, 0, 0, 0, 0, 0, 1, 1, 0.74), rustLo(STEEL, -0.15, -0.09, 0.3), PLATE);
+  b.add(new THREE.CylinderGeometry(0.205, 0.209, 0.022, 12, 1, true), X(0, -0.08, 0, 0, 0, 0, 1, 1, 0.74), STEEL_HI, RIDGE);
+  b.add(new THREE.CylinderGeometry(0.19, 0.194, 0.022, 12, 1, true), X(0, -0.005, 0, 0, 0, 0, 1, 1, 0.74), STEEL_HI, RIDGE);
+  for (let k = 0; k < 6; k++) { const a = -1.0 + k * 0.4; rivet(Math.sin(a) * 0.212, -0.115, Math.cos(a) * 0.212 * 0.74 + 0.004); }
+  b.add(new THREE.CylinderGeometry(0.214, 0.232, 0.12, 12, 1, true), X(0, -0.205, 0, 0, 0, 0, 1, 1, 0.64), MAIL, MAILP);   // (behind the tabard in front)
+  // the belt (over the tabard), its buckle; the sword in its scabbard at the left hip, hanging back a little
+  b.add(new THREE.CylinderGeometry(0.18, 0.18, 0.045, 12, 1, true), X(0, 0.095, 0, 0, 0, 0, 1, 1, 0.78), LEATHER, HIDE);
+  b.add(new THREE.BoxGeometry(0.055, 0.05, 0.016), X(0, 0.095, 0.143), BRASS, GILT);
+  b.add(new THREE.BoxGeometry(0.045, 0.8, 0.028), X(-0.205, -0.3, -0.07, 0.3, 0, 0.06), LEATHER, HIDE);
+  b.add(new THREE.BoxGeometry(0.05, 0.07, 0.032), X(-0.204, 0.06, 0.04, 0.3, 0, 0.06), BRASS, GILT);
+  b.add(new THREE.BoxGeometry(0.05, 0.06, 0.032), X(-0.226, -0.67, -0.19, 0.3, 0, 0.06), BRASS, GILT);
+  b.add(new THREE.CylinderGeometry(0.014, 0.016, 0.14, 6, 1, true), X(-0.198, 0.15, 0.075, 0.3, 0, 0.06), LEATHER, HIDE);
+  b.add(new THREE.BoxGeometry(0.13, 0.018, 0.026), X(-0.2, 0.08, 0.055, 0.3, 0, 0.06), STEEL_HI, RIDGE);
+  b.add(new THREE.SphereGeometry(0.022, 6, 4), X(-0.196, 0.23, 0.1), STEEL_HI, RIDGE);
+  // the gorget, the mail of the aventail showing above it
+  b.add(new THREE.CylinderGeometry(0.098, 0.155, 0.1, 12, 1, true), X(0, 0.535, 0, 0, 0, 0, 1, 1, 0.88), rustLo(STEEL_HI, -0.05, 0.05, 0.2), RIDGE);
+  b.add(new THREE.CylinderGeometry(0.09, 0.1, 0.03, 10, 1, true), X(0, 0.59, 0, 0, 0, 0, 1, 1, 0.9), MAIL, MAILP);
+  // the pauldrons: a dome tipped towards the neck, two lames below it, rivets, a raised guard by the neck
   for (const sx of [-1, 1]) {
     const x = sx * 0.265;
-    b.add(new THREE.SphereGeometry(0.135, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), X(x, 0.44, 0, 0, 0, sx * 0.25, 1, 0.85, 1.15), STEEL, PLATE);
+    b.add(new THREE.SphereGeometry(0.135, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), X(x, 0.44, 0, 0, 0, sx * 0.25, 1, 0.85, 1.15), STEEL, PLATE);
     for (let k = 0; k < 2; k++) {
-      b.add(new THREE.CylinderGeometry(0.13 + 0.012 * k, 0.144 + 0.012 * k, 0.055, 8, 1, true), X(x + sx * 0.012 * (k + 1), 0.415 - 0.048 * k, 0, 0, 0, sx * 0.25, 1, 1, 1.15),
-        rustLo(STEEL, -0.0275, -0.02, k ? 0.55 : 0.3), PLATE);
+      b.add(new THREE.CylinderGeometry(0.13 + 0.012 * k, 0.144 + 0.012 * k, 0.055, 10, 1, true), X(x + sx * 0.012 * (k + 1), 0.415 - 0.048 * k, 0, 0, 0, sx * 0.25, 1, 1, 1.15),
+        rustLo(STEEL, -0.0275, -0.02, k ? 0.3 : 0.15), PLATE);
     }
-    b.add(new THREE.ConeGeometry(0.028, 0.12, 4), X(x + sx * 0.04, 0.56, 0, 0, 0, -sx * 0.45), STEEL_HI, RIDGE);
+    for (const a of [-0.9, 0, 0.9]) rivet(x + sx * 0.035, 0.5, Math.sin(a) * 0.12);
     b.add(new THREE.BoxGeometry(0.012, 0.075, 0.17), X(sx * 0.168, 0.525, 0, 0, 0, sx * 0.12), STEEL_HI, RIDGE);
   }
   return b.build();
@@ -172,54 +169,60 @@ function buildTorso() {
 
 function buildHelm() {
   const b = new Builder(), SZ = 1.06;
-  // a flat-sided great helm under a pointed crown (origin: the neck's pivot)
-  b.add(new THREE.CylinderGeometry(0.128, 0.138, 0.26, 10, 1, true), X(0, 0.11, 0, 0, 0, 0, 1, 1, SZ), rustLo(STEEL, -0.13, -0.12, 0.45), PLATE);
-  b.add(new THREE.ConeGeometry(0.128, 0.12, 10, 1, true), X(0, 0.3, 0, 0, 0, 0, 1, 1, SZ), STEEL, PLATE);
-  b.add(new THREE.CylinderGeometry(0.137, 0.137, 0.032, 10, 1, true), X(0, 0.158, 0, 0, 0, 0, 1, 1, SZ), STEEL_HI, RIDGE);   // the brow band
-  // a serrated crest, front to back (a flat shape in (z, y), extruded thin)
-  const crest = shape([[-0.135, 0.235], [-0.12, 0.3], [-0.085, 0.33], [-0.06, 0.385], [-0.025, 0.36], [0.0, 0.415], [0.03, 0.375], [0.06, 0.39], [0.09, 0.335], [0.12, 0.27], [0.125, 0.235]]);
-  b.add(new THREE.ExtrudeGeometry(crest, { depth: 0.014, bevelEnabled: false }), X(0.007, 0, 0, 0, -Math.PI / 2, 0), STEEL_HI, RIDGE);
-  // horns: out from the sides, then up and a little forward; dark, paler towards the tips
-  for (const sx of [-1, 1]) {
-    const P = [[0.118, 0.185, 0.01], [0.19, 0.21, 0.03], [0.245, 0.27, 0.05], [0.265, 0.35, 0.07], [0.25, 0.43, 0.085]].map(([x, y, z]) => new THREE.Vector3(x * sx, y, z));
-    const R = [0.034, 0.027, 0.02, 0.012, 0.0];
-    for (let k = 0; k < 4; k++) seg(b, P[k], P[k + 1], R[k], R[k + 1], HORN.clone().lerp(HORN_TIP, k / 3), BONE);
+  // a bascinet with its visor down (origin: the neck's pivot): the skull rising to a gentle point, the cheeks, the
+  // brow band, the visor's eye slit and breaths dark - a face hidden, not a fire - and a plume of white and blue
+  b.add(new THREE.CylinderGeometry(0.128, 0.138, 0.24, 12, 1, true), X(0, 0.1, 0, 0, 0, 0, 1, 1, SZ), rustLo(STEEL, -0.12, -0.11, 0.25), PLATE);
+  b.add(new THREE.SphereGeometry(0.128, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), X(0, 0.22, -0.006, 0, 0, 0, 1, 1.3, SZ), STEEL, PLATE);
+  b.add(new THREE.CylinderGeometry(0.137, 0.137, 0.03, 12, 1, true), X(0, 0.16, 0, 0, 0, 0, 1, 1, SZ), STEEL_HI, RIDGE);   // the brow band
+  b.add(new THREE.BoxGeometry(0.014, 0.17, 0.014), X(0, 0.27, 0.1, 0.62, Math.PI / 4, 0), STEEL_HI, RIDGE);                  // the skull's ridge
+  // the visor: its eye slit round the front, a row of breaths on the right; the hinge bosses on the sides
+  b.add(new THREE.CylinderGeometry(0.1395, 0.1395, 0.017, 10, 1, true, -0.6, 1.2), X(0, 0.128, 0, 0, 0, 0, 1, 1, SZ), SLIT, PLATE);
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) b.add(new THREE.BoxGeometry(0.009, 0.009, 0.006), X(0.03 + k * 0.022, 0.07 - r * 0.026, 0.142 - k * 0.006, 0, 0.12 + k * 0.1, 0), SLIT, PLATE);
+  for (const sx of [-1, 1]) b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 8), X(sx * 0.142, 0.13, 0.01, 0, 0, Math.PI / 2), STEEL_HI, RIDGE);
+  // the aventail's mail falling from under the helm onto the shoulders
+  b.add(new THREE.CylinderGeometry(0.13, 0.16, 0.08, 12, 1, true), X(0, -0.045, -0.01, 0, 0, 0, 1, 1, SZ), MAIL, MAILP);
+  // the plume: its holder at the crown, three feathers sweeping back
+  b.add(new THREE.CylinderGeometry(0.012, 0.016, 0.05, 6), X(0, 0.375, -0.02), BRASS, GILT);
+  for (const [k, col] of [[0, PLUME], [1, PLUME_B], [2, PLUME]]) {
+    b.add(new THREE.SphereGeometry(0.045, 7, 5), X((k - 1) * 0.022, 0.42 - k * 0.012, -0.11 - k * 0.012, -1.05 + k * 0.08, 0, (k - 1) * 0.12, 0.55, 3.0, 0.5), col, FEATHER);
   }
-  // the T of the visor, glowing from within: the eye slit round the front, the breath slot down from its middle
-  b.add(new THREE.CylinderGeometry(0.1355, 0.1355, 0.024, 6, 1, true, -0.62, 1.24), X(0, 0.125, 0, 0, 0, 0, 1, 1, SZ), GLOW, LIT);
-  b.add(new THREE.BoxGeometry(0.024, 0.085, 0.008), X(0, 0.068, 0.1467), GLOW, LIT);
   return b.build();
 }
 
-function buildUpperArm() {         // from the shoulder down: the rerebrace, the elbow cop with a spike behind
+function buildUpperArm() {         // from the shoulder down: the rerebrace, the couter with its fan behind the elbow
   const b = new Builder();
-  b.add(new THREE.CylinderGeometry(0.06, 0.052, 0.25, 7, 1, true), X(0, -0.13, 0), rustLo(STEEL, -0.125, -0.12, 0.3), PLATE);
-  b.add(new THREE.SphereGeometry(0.062, 7, 5), X(0, -0.29, 0, 0, 0, 0, 1, 0.9, 1), STEEL_HI, RIDGE);
-  b.add(new THREE.ConeGeometry(0.03, 0.09, 4), X(0, -0.29, -0.07, -Math.PI / 2, 0, 0), STEEL_HI, RIDGE);
+  b.add(new THREE.CylinderGeometry(0.06, 0.052, 0.25, 9, 1, true), X(0, -0.13, 0), rustLo(STEEL, -0.125, -0.12, 0.2), PLATE);
+  b.add(new THREE.CylinderGeometry(0.063, 0.063, 0.014, 9, 1, true), X(0, -0.06, 0), STEEL_HI, RIDGE);
+  b.add(new THREE.SphereGeometry(0.062, 9, 6), X(0, -0.29, 0, 0, 0, 0, 1, 0.9, 1), STEEL_HI, RIDGE);
+  b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 10), X(0, -0.29, -0.058, Math.PI / 2, 0, 0), STEEL_HI, RIDGE);
   return b.build();
 }
 
-function buildForearm() {          // from the elbow down: the vambrace, the gauntlet's flared cuff, the fist
+function buildForearm() {          // from the elbow down: the vambrace, the gauntlet's flared cuff, the fist with its lames
   const b = new Builder();
-  b.add(new THREE.CylinderGeometry(0.052, 0.044, 0.2, 7, 1, true), X(0, -0.11, 0), STEEL, PLATE);
-  b.add(new THREE.CylinderGeometry(0.062, 0.048, 0.07, 7, 1, true), X(0, -0.205, 0), rustLo(STEEL_HI, -0.035, -0.03, 0.35), RIDGE);
+  b.add(new THREE.CylinderGeometry(0.052, 0.044, 0.2, 9, 1, true), X(0, -0.11, 0), STEEL, PLATE);
+  b.add(new THREE.CylinderGeometry(0.062, 0.048, 0.07, 9, 1, true), X(0, -0.205, 0), rustLo(STEEL_HI, -0.035, -0.03, 0.2), RIDGE);
   b.add(new THREE.BoxGeometry(0.07, 0.09, 0.085), X(0, -0.27, 0), STEEL, PLATE);
+  for (let k = 0; k < 3; k++) b.add(new THREE.BoxGeometry(0.074, 0.012, 0.02), X(0, -0.245 - k * 0.022, 0.04), STEEL_HI, RIDGE);
+  b.add(new THREE.BoxGeometry(0.02, 0.05, 0.05), X(0.042, -0.255, 0.02, 0, 0, -0.3), STEEL_HI, RIDGE);   // the thumb
   return b.build();
 }
 
-function buildThigh() {            // from the hip down: the cuisse, the knee cop with its fans
+function buildThigh() {            // from the hip down: the cuisse, the poleyn with its fans
   const b = new Builder();
-  b.add(new THREE.CylinderGeometry(0.088, 0.07, 0.4, 8, 1, true), X(0, -0.2, 0), STEEL, PLATE);
-  b.add(new THREE.SphereGeometry(0.07, 8, 6), X(0, -0.455, 0.02, 0, 0, 0, 1, 1.1, 1), rustLo(STEEL_HI, -0.07, -0.03, 0.35), RIDGE);
-  for (const sx of [-1, 1]) b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 8), X(sx * 0.068, -0.455, 0, 0, 0, Math.PI / 2), STEEL_HI, RIDGE);
+  b.add(new THREE.CylinderGeometry(0.088, 0.07, 0.4, 10, 1, true), X(0, -0.2, 0), STEEL, PLATE);
+  b.add(new THREE.BoxGeometry(0.012, 0.3, 0.012), X(0, -0.2, 0.08, -0.05, Math.PI / 4, 0), STEEL_HI, RIDGE);
+  b.add(new THREE.SphereGeometry(0.07, 10, 6), X(0, -0.455, 0.02, 0, 0, 0, 1, 1.1, 1), rustLo(STEEL_HI, -0.07, -0.03, 0.2), RIDGE);
+  for (const sx of [-1, 1]) b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 10), X(sx * 0.068, -0.455, 0, 0, 0, Math.PI / 2), STEEL_HI, RIDGE);
   return b.build();
 }
 
-function buildShin() {             // from the knee down: the greave, the sabaton with its pointed toe (sole at -SOLE)
+function buildShin() {             // from the knee down: the greave, the sabaton's lames over the foot (sole at -SOLE)
   const b = new Builder();
-  b.add(new THREE.CylinderGeometry(0.064, 0.05, 0.4, 8, 1, true), X(0, -0.22, 0), rustLo(STEEL, -0.2, -0.19, 0.4), PLATE);
-  b.add(new THREE.BoxGeometry(0.1, 0.08, TOE - HEEL), X(0, -SOLE + 0.04, (TOE + HEEL) / 2), rustLo(STEEL, -0.04, -0.03, 0.3), PLATE);
-  b.add(new THREE.ConeGeometry(0.05, 0.09, 4), X(0, -SOLE + 0.03, TOE + 0.04, Math.PI / 2, 0, 0, 1, 1, 0.6), STEEL_HI, RIDGE);
+  b.add(new THREE.CylinderGeometry(0.064, 0.05, 0.4, 10, 1, true), X(0, -0.22, 0), rustLo(STEEL, -0.2, -0.19, 0.25), PLATE);
+  b.add(new THREE.BoxGeometry(0.1, 0.08, TOE - HEEL), X(0, -SOLE + 0.04, (TOE + HEEL) / 2), rustLo(STEEL, -0.04, -0.03, 0.2), PLATE);
+  for (let k = 0; k < 3; k++) b.add(new THREE.BoxGeometry(0.104, 0.014, 0.03), X(0, -SOLE + 0.082 - k * 0.012, 0.035 + k * 0.035, 0.25, 0, 0), STEEL_HI, RIDGE);
+  b.add(new THREE.SphereGeometry(0.05, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), X(0, -SOLE + 0.04, TOE - 0.005, Math.PI / 2, 0, 0, 1, 0.5, 0.6), STEEL, PLATE);
   return b.build();
 }
 
@@ -232,8 +235,8 @@ function buildCloth() {
     const a = u * 1.15, rx = 0.25 + 0.1 * w + off, rz = 0.175 + 0.075 * w + off;
     return out.set(Math.sin(a) * rx, CAPE_TOP - w * L, -Math.cos(a) * rz);
   };
-  const NC = 10, NR = 8, hem = [];
-  for (let i = 0; i <= NC; i++) hem.push(CAPE_LEN - (i % 2 ? 0.1 + R() * 0.08 : R() * 0.05) - (i === 3 || i === 8 ? 0.13 : 0));
+  const NC = 10, NR = 14, hem = [];
+  for (let i = 0; i <= NC; i++) hem.push(CAPE_LEN - R() * 0.02);                  // (a kept cape: an even hem)
   const grid = (cols, rows, at, front) => {
     const pos = [], idx = [];
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { at(i, j, v); pos.push(v.x, v.y, v.z); }
@@ -244,7 +247,8 @@ function buildCloth() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     return g;
   };
-  const dirt = (x, y) => _bc.copy(CRIMSON).lerp(CRIMSON_DK, clamp((CAPE_TOP - y - 0.55) / 0.4, 0, 1));
+  // blue, a shade darker toward the hem, a gold band along it
+  const dirt = (x, y) => (y < CAPE_TOP - CAPE_LEN + 0.06 ? GOLD : _bc.copy(BLUE).lerp(BLUE_DK, clamp((CAPE_TOP - y - 0.55) / 0.4, 0, 1)));
   b.add(grid(NC, NR, (i, j, o) => capeAt(i / NC * 2 - 1, j / NR, hem[i], 0, o), false), I4, dirt, CLOTH, 2);
   // the sign on the cape's back, wrapped onto it (mirrored so its faces look out of the back)
   const wrapOn = (g, cy) => {
@@ -255,21 +259,21 @@ function buildCloth() {
     }
     g.computeVertexNormals(); return g;
   };
-  for (const s of sigil(0.13)) b.add(wrapOn(new THREE.ShapeGeometry(s), 0.24), I4, SIGIL, CLOTH, 2);
+  for (const s of sunSign(0.13)) b.add(wrapOn(new THREE.ShapeGeometry(s), 0.24), I4, GOLD, CLOTH, 2);
   // the tabard: its depth follows the body (over the chest, in at the waist, out over the fauld, then straight down)
   const lerpK = (K, y) => { for (let k = 1; k < K.length; k++) if (y >= K[k][0]) { const [y0, a] = K[k - 1], [y1, c] = K[k]; return c + (a - c) * (y - y1) / (y0 - y1); } return K[K.length - 1][1]; };
   const ZK = [[0.44, 0.155], [0.3, 0.163], [0.18, 0.15], [0.1, 0.128], [0.02, 0.145], [-0.08, 0.157], [-0.18, 0.166], [-0.6, 0.17]];
   const WK = [[0.44, 0.15], [0.3, 0.16], [0.1, 0.13], [-0.1, 0.145], [-0.6, 0.15]];
   const tz = (x, y) => lerpK(ZK, y) - (y > TAB_Y ? 1.3 : 0.5) * x * x;
-  const TY = [0.44, 0.32, 0.2, 0.1, 0.02, -0.08, -0.2, -0.32, -0.42, -0.5], tHem = [-0.5, -0.56, -0.47, -0.55, -0.5];
+  const TY = [0.44, 0.32, 0.2, 0.1, 0.02, -0.08, -0.2, -0.32, -0.42, -0.458, -0.5], tHem = [-0.515, -0.525, -0.53, -0.525, -0.515];
   b.add(grid(4, TY.length - 1, (i, j, o) => {
     const y = j === TY.length - 1 ? tHem[i] : TY[j], x = (i / 4 * 2 - 1) * lerpK(WK, y);
     return o.set(x, y, tz(x, y));
-  }, true), I4, CRIMSON, CLOTH, 1);
-  for (const s of sigil(0.075)) {
+  }, true), I4, (x, y) => (y < -0.45 ? GOLD : BLUE), CLOTH, 1);
+  for (const s of sunSign(0.075)) {
     const g = new THREE.ShapeGeometry(s), p = g.attributes.position;
     for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k) + 0.29; p.setXYZ(k, x, y, tz(x, y) + 0.003); }
-    b.add(g, I4, SIGIL, CLOTH, 1);
+    b.add(g, I4, GOLD, CLOTH, 1);
   }
   return b.build(true);
 }
@@ -282,8 +286,7 @@ function buildSword() {            // origin: the grip under the guard (the main
   // the blade: a diamond section, bright along its edges, dark along its spine; then the point
   b.add(new THREE.CylinderGeometry(0.75, 1, 0.86, 4, 1, true), X(0, 0.57, 0, 0, 0, 0, 0.034, 1, 0.009), edged, BLADE);
   b.add(new THREE.ConeGeometry(1, 0.12, 4, 1, true), X(0, 1.06, 0, 0, 0, 0, 0.0255, 1, 0.00675), edged, BLADE);
-  b.add(new THREE.SphereGeometry(0.032, 6, 4), X(0, -0.17, 0), STEEL_HI, RIDGE);
-  b.add(new THREE.ConeGeometry(0.016, 0.05, 4), X(0, -0.215, 0, Math.PI, 0, 0), STEEL_HI, RIDGE);
+  b.add(new THREE.SphereGeometry(0.034, 8, 6), X(0, -0.17, 0), BRASS, GILT);
   return b.build();
 }
 
@@ -302,8 +305,8 @@ function buildHalberd() {          // origin: the hand on the shaft; the head up
 function buildShield() {           // origin: the strap on the forearm; the face towards +z, the point down
   const b = new Builder();
   b.add(new THREE.ExtrudeGeometry(kite(1), { depth: 0.022, bevelEnabled: false }), X(0, 0, 0.055), STEEL, PLATE);
-  b.add(new THREE.ShapeGeometry(kite(0.9)), X(0, 0, 0.078), CRIMSON, PAINT);
-  b.add(new THREE.ShapeGeometry(sigil(0.12)), X(0, 0, 0.079), SIGIL, PAINT);
+  b.add(new THREE.ShapeGeometry(kite(0.9)), X(0, 0, 0.078), BLUE, PAINT);
+  b.add(new THREE.ShapeGeometry(sunSign(0.12)), X(0, 0, 0.079), GOLD, GILT);
   return b.build();
 }
 

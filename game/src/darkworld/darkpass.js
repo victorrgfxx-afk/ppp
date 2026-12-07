@@ -40,7 +40,7 @@ const float RIM_DEPTH = 0.75;   // (m) in front of the opening's plane the rim's
 const float MIST_H = 8.0;       // (m) the ground mist's scale height
 const float MIST_RHO = 0.0045;  // (1/m) its density at the ground the eye stands on
 const vec3 MIST_COL = vec3(0.30, 0.29, 0.43);
-const vec3 FOG_COL = vec3(0.25, 0.065, 0.12);
+const vec3 FOG_COL = vec3(0.17, 0.075, 0.24);          // (V131: toward the purple sky; crimson-violet before)
 const vec3 INK = vec3(0.022, 0.012, 0.03);
 
 // the eye's ray through a point of the buffer (world, unit length)
