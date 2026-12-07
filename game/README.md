@@ -853,6 +853,55 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * la Peugeot-ul de 500 km/h Stage 1 nu se simte sub ~360 km/h: până acolo îl limitează aderența (1,43 g), nu puterea. Se simte peste, și la limitator (500 → până la ~599 km/h dacă îi ridici harta);
     * interfața e un desen original („ECU LAB”, „FLASH OBD”), nu copia unui program sau a unui aparat real.
   * **Surse:** ghiduri generale: [Blackcircles](https://www.blackcircles.com/news/car-engine-remapping-guide), [DailyDriven](https://dailydriven.ro/en/ecu-stage-1-remapping-chip-tuning-guide-benefits-and-costs-1596166), [HP Academy](https://www.hpacademy.com/blog/what-is-a-stage-1-tune/); reguli la scriere: [ECUTools](https://ecutools.eu/publications/general-rules-and-safety-precautions-for-working-with-a-vehicle-when-reflashing-ecus), [MG Flasher](https://mgflasher.atlassian.net/wiki/spaces/MGFLASHER/pages/28737557/Vehicle+requirements+and+preparation+for+flashing); cifre pe motoare: [320d](https://chiptuningreseller.com/chip-tuning/cars/bmw/3-serie/e9x-2005-2010/320d/787), [118d](https://chiptuningreseller.com/chip-tuning/cars/bmw/1-serie/e8x-lci-2007-2011/118d/691), [508 2.0 HDi](https://chiptuningreseller.com/chip-tuning/cars/peugeot/508/ph1-2011-2014/20-hdi/3895), [Focus 1.6 TDCi](https://chiptuningreseller.com/chip-tuning/cars/ford/focus/364-ii-2004-2010/1917-16-tdci/1917), [Kuga 2.0 TDCi](https://ndautorepairs.co.uk/remapping/ford-kuga-2008-2013-2-0-tdci-140hp/), [Golf IV 1.9 TDI](https://chiptuningreseller.com/chip-tuning/cars/volkswagen/golf/golf-iv-1997-2003/19-tdi/5057), [T5 2.0 TDI](https://lessandmore.file-service.com/tuning-specs/volkswagen/transporter-multivan/t5-2009-2015/20-tdi-cr-140hp), [A 180 CDI](https://byteflash.co.uk/tuning-files/mercedes/a/w169-2004-2012/180-cdi-109hp/), [Kangoo 1.5 dCi](https://chiptuningreseller.com/chip-tuning/cars/renault/kangoo-express-van-van/881-2013/4248-15-dci/4248), [Doblò 1.3 Multijet](https://chiptuningreseller.com/chip-tuning/cars/fiat/doblo/2015-2020/13-multijet/19306), [Sandero 0.9 TCe](https://ndautorepairs.co.uk/remapping/dacia-sandero-2016-2020-0-9-tce-90hp/), [Corsa 1.2](https://lessandmore.file-service.com/tuning-specs/opel/corsa/c-2000-2006/12i-16v-75hp), [Logan 1.4](https://activemotion-performance.file-service.com/en/tuning-specs/dacia/logan/2004-2012/14i-75hp), [GLS 600](https://chiptuningreseller.com/chip-tuning/cars/mercedes-benz/gls/5502-2023/22767-600-maybach-euro-6d-isc-fcm-2023/22767), [CFORCE 520](https://www.cfmoto.com.au/model/cforce-520).
+* **Portalul de pe deal și lumea de dincolo: aceeași hartă, 1:1, în stil dark fantasy, puțin pixelată (V130)** (`src/darkworld/` nou: `state.js`, `portal.js`, `loading.js`, `darkpass.js`, `darksky.js`, `embers.js`, `darkaudio.js`; `src/post.js`, `src/sky.js`, `src/geo/index.js`, `src/main.js`):
+  * **Unde:**
+    * la pinul tău, 45°07'16.1"N 25°41'55.7"E (45.121139, 25.698806), care cade în joc la (−242,3; −1724,7);
+    * locul e o pajiște în pantă la marginea pădurii, la ~1,7 km de casă și ~450 m de cel mai apropiat drum;
+    * daisul stă la 7,6 m de pin, mai jos pe pantă, spre casă, unde panta se îndulcește de la ~0,45 la ~0,25 m/m;
+    * din meniu, „Portal” te duce la 24 m în fața lui.
+  * **Portalul:**
+    * o terasă de piatră săpată în deal (raza de 5,6 m), un dais de 8 m cu 3 trepte și o scară de 11 trepte pe zidul de sprijin, spre sat;
+    * o arcadă din blocuri de bazalt cu rune care pulsează violet-purpuriu și crăpături de jăratic, plus două brazere cu flăcări;
+    * deschiderea e o elipsă de 3,2 × 4,6 m, cu un inel de energie pe margine și scântei care se rotesc în jur;
+    * totul e procedural: ~8.100 de triunghiuri, 9 apeluri de desen, nicio lumină nouă;
+    * piatra e solidă și se poate urca pe ea: 55 de coliziuni și o zonă de teren pentru terasă, dais și scară.
+  * **Deschis în timp real:**
+    * de departe e o fantă luminoasă;
+    * când te apropii sub ~70 m, se deschide în ~3 s, cu sunetul ei;
+    * rămâne deschis cât ești aproape și se închide încet peste ~150 m.
+  * **Prin deschidere se vede lumea de dincolo, live:** același loc, din același punct, cu tot ce se mișcă (copacii în vânt, mașinile, oamenii), dar în stilul ei. Nu e o imagine: e aceeași lume.
+  * **Cum e făcut (o singură randare):**
+    * ambele lumi sunt aceeași scenă, desenată o singură dată;
+    * pentru fiecare pixel, un test analitic decide în care lume e: dacă raza de la ochi la ce se vede trece prin elipsa deschiderii înainte de suprafață;
+    * în lumea ta, lumea de dincolo se vede doar prin deschidere; dincolo, peste tot în afară de deschidere, prin care se vede lumea ta;
+    * același test e folosit de pasul final de post-procesare, de cer și de particule (`darkworld/state.js`);
+    * pasul e oprit, deci nu costă nimic, cât deschiderea nu e în cadru.
+  * **Stilul lumii de dincolo:**
+    * puțin pixelat: blocuri de ~3 px la 1080p (înălțimea ecranului / 360);
+    * paleta: umbre violet-negru, apoi prună, gri-albăstrui rece, os cenușiu și jăratic pentru luminile cele mai puternice;
+    * ~30 % din nuanța reală rămâne, ca focul, luna și frunzele să se recunoască; luminozitatea are 14–20 de trepte, cu dithering Bayer 4×4;
+    * contururi de cerneală pe marginile obiectelor;
+    * ceață violetă rece în văi, ceață purpurie în depărtare, vignetă puternică;
+    * cerul: un soare negru cu coroană arzătoare, exact unde e soarele, și nori de furtună care se rotesc, luminați de jos în purpuriu; noaptea, o lună roșie ca sângele;
+    * fulgere purpurii la 7–25 s, cu tunetul după întârzierea distanței;
+    * jăratic care urcă și cenușă care cade în jurul tău: 300–1.200 de particule, după calitate, doar în lumea aceea.
+  * **Trecerea:**
+    * treci prin deschidere pe jos, din orice parte;
+    * vine un ecran scurt de încărcare (~2,1 s): o explozie de lumină, „TĂRÂMUL DE DINCOLO” (înapoi: „ÎNTOARCEREA”) și „Aceeași hartă. Aceeași vale. Altă lume.”;
+    * runele de pe ecran se aprind pe măsură ce se face lucrul real: schimbarea lumii, sunetul, compilarea shaderelor;
+    * te întorci prin același portal; dacă treci înapoi chiar în timpul ecranului, trecerea așteaptă și nu se pierde.
+  * **Sunetul (procedural, fără fișiere):**
+    * în lumea ta, totul e identic (bit cu bit);
+    * dincolo, sunetele jocului se întunecă (−11 dB la 4–8 kHz, −25 dB la 8–16 kHz) și răsună într-o sală de 4,4 s;
+    * peste ele: un vânt care urlă, o dronă joasă, clopote îndepărtate la 20–40 s și un cor slab;
+    * portalul zumzăie din locul lui (−28 dBFS la 5 m, se pierde spre 100 m), cu pârâituri;
+    * deschiderea are sunetul ei; trecerea are un vârtej care te trage și o bubuitură spre dincolo, sau o eliberare luminoasă la întoarcere.
+  * **Tot jocul merge și dincolo:** camera de corp și GoPro-ul (cu vederile laterale), oglinzile, mașinile, armele, megafonul, buncărul.
+  * **Echipa:** agenți cu roluri de studio, fiecare cu modulul lui, testat separat:
+    * grafică și tehnică artistică: pasul, cerul, particulele;
+    * mediu și gameplay: portalul, terenul, trecerea, ecranul de încărcare;
+    * sunet;
+    * integrarea în joc și testele complete le-am făcut eu.
 * **Jocul se deschide din nou: memoria de la încărcare, mutată din heap-ul JavaScript (V129)** (`src/geo/data.js`, `src/geo/roads.js`, `src/geo/pitigaia.js`):
   * **De ce cădea** (fața tristă din Chrome, panoul gri din aplicație):
     * Chrome îi dă heap-ului JavaScript (V8) cel mult jumătate din RAM, plafonat la 4 GB pe 64 de biți (codul V8: `Heap::OldGenerationSizeFromPhysicalMemory`, `kDefaultMaxHeapSize`);
