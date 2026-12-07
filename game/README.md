@@ -860,7 +860,7 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * **drumurile:** asfaltul devine caldarâm, iar betonul și pavelele devin dale de piatră.
   * **Nimic modern dincolo** (`nwOnly`, inversul lui `dwOnly`):
     * dispar mașinile, oamenii în haine de azi, stâlpii de curent și de iluminat (cu brațe, izolatori, cutii și lămpi), firele, stâlpii de înaltă tensiune, conducta de gaz și marcajele drumurilor;
-    * umbrele lor se sting când treci prin portal (3.000 de obiecte);
+    * umbrele lor se sting când treci prin portal (3.000 de obiecte), iar coliziunile lor (13.952: stâlpi, stâlpi de înaltă tensiune, mașini) devin „fantome”, ca să nu te lovești de un stâlp care nu se vede; verificat la trecerea în ambele sensuri (toate dezactivate dincolo, toate înapoi la întoarcere);
     * în lumea ta, toate rămân neschimbate (verificat).
   * **Casele schimbate și ca formă** (`medieval.js`), aproape de tine, doar dincolo:
     * pe un colț al caselor mari (de la 95 m² în sus, pe o rază de 280 m): un turn rotund de piatră, ridicat cu 2,2 m peste streașină, cu un brâu de console, un acoperiș conic de ardezie, o săgeată în vârf și flamura albastră a ordinului;

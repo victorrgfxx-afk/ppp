@@ -1005,7 +1005,7 @@ async function main() {
   // the user's clip IMG_0725 on the lane up to the cross: the barefoot man and the three walkers ahead of him (16:11, clear)
   const hikers = new Hikers(scene, (x, z) => world.groundHeight(x, z), world, renderer);
   // (V133) today's things are of this world only (state.js nwOnly): the cars, the people in today's clothes, and (geo:
-  // index.js) the power lines and the road markings; beyond the portal their shadows go with them (setModernShadows)
+  // index.js) the power lines and the road markings; beyond the portal their shadows and colliders go with them (setModernShadows)
   const modernMeshes = [], modernSeen = new Set();
   const modernize = (root) => root?.traverse((o) => {
     if (!o.isMesh || modernSeen.has(o)) return;
@@ -1016,7 +1016,12 @@ async function main() {
   for (const w of walkers) modernize(w.root);
   modernize(hikers.stage);
   scene.traverse((o) => { if (o.isMesh && !modernSeen.has(o) && o.material?.userData?.nwOnly) { modernSeen.add(o); modernMeshes.push([o, o.castShadow]); } });
-  const setModernShadows = (on) => { for (const [o, c] of modernMeshes) o.castShadow = on && c; };
+  // (and their colliders: beyond the portal one does not walk into a pole or a car that is not there - ghost boxes)
+  const modernBoxes = [...world.all.filter(b => b.tag === 'pole' || b.tag === 'tower'), ...vehicles.map(v => v.box).filter(Boolean)].map(b => [b, !!b.ghost]);
+  const setModernShadows = (on) => {
+    for (const [o, c] of modernMeshes) o.castShadow = on && c;
+    for (const [b, g] of modernBoxes) b.ghost = on ? g : true;
+  };
   const lightning = new Lightning((delay, km) => audio.thunder(delay, km));
   // (V118) the severe storm's lightning (storm.js) and the edge trees it breaks (windthrow.js)
   const thunder = new Thunderstorm(scene, audio);
@@ -2695,7 +2700,7 @@ async function main() {
   }
 
   // automated test hooks (used by tools/test.mjs)
-  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, medieval, setModernShadows, modernMeshes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
+  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, medieval, setModernShadows, modernMeshes, modernBoxes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
 }
 
 main().catch((e) => {
