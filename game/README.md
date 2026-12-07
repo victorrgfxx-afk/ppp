@@ -884,6 +884,18 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
   * **Sunetul (procedural):** doar în lumea de dincolo, toate din locul lor, cu ecoul ei:
     * cavalerii: pașii, armura și sunetul spadei (−9,5 dBFS la 3 m);
     * dragonii: bătaia aripilor, răcnetul (−6 dBFS la 60 m, se aude slab până la 1,5 km) și focul.
+  * **Testat în jocul complet** (Chromium headless, calitate Medie):
+    * se încarcă fără erori; toate programele de shader se compilează (331);
+    * din lumea ta, de pe dais, la 4 m: prin portal se văd cei doi paznici de dincolo, cu fanta roșie aprinsă (de pe scară, de mai jos, rămân sub marginea elipsei);
+    * dincolo: paznicii lângă portal, prin care se vede lumea ta;
+    * o patrulă de 12 cavaleri pe strada casei;
+    * un dragon prins în picaj la 76 m, la 64 m deasupra solului, cu focul aprins;
+    * stafiile sunt 9 în pădurea de lângă portal; noaptea se văd doar ca niște umbre palide printre copaci, deci sunt un efect discret.
+  * **Limite, spuse cinstit:**
+    * mersul cavalerilor e un ciclu simplu: tălpile alunecă puțin, iar pe pante abrupte piciorul din deal intră câțiva cm în pământ;
+    * cavalerii nu se ciocnesc de clădiri și nu se pot ataca;
+    * focul dragonilor nu luminează scena (nicio lumină dinamică în plus);
+    * de la 150–250 m, dragonii se văd doar ca siluete.
 * **Portalul de pe deal și lumea de dincolo: aceeași hartă, 1:1, în stil dark fantasy, puțin pixelată (V130)** (`src/darkworld/` nou: `state.js`, `portal.js`, `loading.js`, `darkpass.js`, `darksky.js`, `embers.js`, `darkaudio.js`; `src/post.js`, `src/sky.js`, `src/geo/index.js`, `src/main.js`):
   * **Unde:**
     * la pinul tău, 45°07'16.1"N 25°41'55.7"E (45.121139, 25.698806), care cade în joc la (−242,3; −1724,7);
