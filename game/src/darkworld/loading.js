@@ -9,6 +9,9 @@ const FLASH_MS = 250, CARD_MS = 1350, FADE_MS = 400, RUNES = 13;
 const TEXT = {
   dark: { kicker: 'PRIN PORTAL', title: 'TĂRÂMUL DE DINCOLO', lore: 'Aceeași hartă. Aceeași vale. Altă lume.' },
   home: { kicker: 'PRIN PORTAL', title: 'ÎNTOARCEREA', lore: 'Poarta se închide în urma ta. Ești din nou acasă.' },
+  // (V135) the dream portal on the Prahova's bank
+  dream: { kicker: 'ADORMI PE MALUL PRAHOVEI', title: 'ȚARA VISELOR', lore: 'Aceeași vale, visată. Nimic nu e ce pare.' },
+  wake: { kicker: 'TE TREZEȘTI', title: 'ÎNAPOI ACASĂ', lore: 'Visul se destramă încet. Malul e din nou al tău.' },
 };
 
 const CSS = `
@@ -41,6 +44,21 @@ const CSS = `
 @keyframes dwl-burst { 0% { opacity: 0; transform: scale(0.35); } 20% { opacity: 1; } 40% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1.7); } }
 @keyframes dwl-in { to { opacity: 1; } }
 @keyframes dwl-drift { from { transform: translate(-3%, -2%) scale(1); } to { transform: translate(3%, 2%) scale(1.08); } }
+/* (V135) the dream's card: honey, rose and pearl, a soft blur, stars for runes */
+.dwl.dream { color: #fff6e6; }
+.dwl.dream .dwl-card { background: radial-gradient(ellipse 60% 50% at 50% 46%, rgba(255, 214, 150, 0.6), rgba(255, 200, 220, 0) 70%),
+    radial-gradient(ellipse 80% 50% at 50% 105%, rgba(255, 170, 210, 0.55), rgba(255, 190, 230, 0) 70%),
+    radial-gradient(ellipse 120% 90% at 50% 50%, #f3d9b4 30%, #b89ac8 100%); backdrop-filter: blur(6px); }
+.dwl.dream .dwl-card::before { opacity: 0.7; background: radial-gradient(circle at 30% 40%, rgba(255, 255, 220, 0.4), transparent 40%), radial-gradient(circle at 72% 62%, rgba(255, 190, 240, 0.35), transparent 36%); }
+.dwl.dream .dwl-kicker { color: #8a5a7a; }
+.dwl.dream .dwl-rule { background: linear-gradient(90deg, transparent, rgba(255, 200, 120, 0.95), rgba(255, 150, 200, 0.95), transparent); }
+.dwl.dream .dwl-rule::after { background: #fff4dc; border-color: rgba(255, 190, 120, 0.95); box-shadow: 0 0 12px rgba(255, 210, 140, 0.95); border-radius: 50%; transform: translate(-50%, -50%); }
+.dwl.dream .dwl-title { color: #fffaf0; text-shadow: 0 0 16px rgba(255, 200, 120, 0.95), 0 0 40px rgba(255, 150, 210, 0.7), 0 2px 0 rgba(120, 70, 90, 0.35); }
+.dwl.dream .dwl-lore { color: #6e4a66; }
+.dwl.dream .dwl-runes path { stroke: rgba(150, 110, 140, 0.35); }
+.dwl.dream .dwl-runes svg.lit path { stroke: #fffbe8; filter: drop-shadow(0 0 3px #ffd07a) drop-shadow(0 0 7px #ff9ad0); }
+.dwl.dream .dwl-flash { background: radial-gradient(circle at 50% 50%, #ffffff 0%, #fff1c8 12%, #ffd0e8 30%, #e8c8ff 52%, rgba(250, 230, 210, 0.95) 75%, rgba(245, 225, 205, 0.98) 100%);
+  animation-duration: 0.9s; }
 @media (max-width: 520px) { .dwl-title { letter-spacing: 0.1em; padding-left: 0.1em; } .dwl-kicker { letter-spacing: 0.4em; } }
 @media (prefers-reduced-motion: reduce) { .dwl-card::before { animation: none; } .dwl-flash { animation-duration: 0.4s; } }
 `;
@@ -84,17 +102,19 @@ export class PortalLoading {
 
   // toDark: into the other world (else back); work: async functions run in order while the card shows. Resolves when
   // the card has gone. (A second call while one runs gets the running one's promise.)
-  async run({ toDark = true, work = [] } = {}) {
+  // theme: 'dream' for the dream portal's (V135)
+  async run({ toDark = true, work = [], theme = 'dark' } = {}) {
     if (this._p) return this._p;
-    this._p = this._run(!!toDark, work);
+    this._p = this._run(!!toDark, work, theme);
     try { return await this._p; } finally { this._p = null; }
   }
 
-  async _run(toDark, work) {
+  async _run(toDark, work, theme) {
     injectStyle();
-    const tx = toDark ? TEXT.dark : TEXT.home;
+    const dream = theme === 'dream';
+    const tx = dream ? (toDark ? TEXT.dream : TEXT.wake) : toDark ? TEXT.dark : TEXT.home;
     const el = document.createElement('div');
-    el.className = 'dwl';
+    el.className = dream ? 'dwl dream' : 'dwl';
     el.setAttribute('role', 'status'); el.setAttribute('aria-label', tx.title);
     const card = document.createElement('div');
     card.className = 'dwl-card';
@@ -104,7 +124,7 @@ export class PortalLoading {
     add('h1', 'dwl-title', tx.title);
     add('p', 'dwl-lore', tx.lore);
     const bar = add('div', 'dwl-runes'), runes = [];
-    for (const d of runePaths(RUNES)) {
+    for (const d of dream ? Array.from({ length: RUNES }, (_, k) => k % 2 ? 'M15 8 L17 18 L27 20 L17 22 L15 32 L13 22 L3 20 L13 18 Z' : 'M15 12 L16.4 18.6 L23 20 L16.4 21.4 L15 28 L13.6 21.4 L7 20 L13.6 18.6 Z') : runePaths(RUNES)) {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 30 40');
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');

@@ -1,4 +1,4 @@
-import { DW, DW_MASK_GLSL } from './state.js';
+import { DW, DW_MASK_GLSL, DW_MASK_KEYS } from './state.js';
 
 // (V133) The world beyond restyled where it shows (the same per-pixel test, state.js): the village's surfaces as an
 // older, darker place's - plastered walls between oak beams (half-timbering), coursed stone, slate roofs in rows,
@@ -70,6 +70,56 @@ vec3 rsCobble(vec2 p0, out float rough) {
   rough = mix(0.8, 0.96, mort);
   return mix(st, vec3(0.11, 0.1, 0.09), mort);
 }
+// (V135) the dream world's skins: pastel plaster whose hue drifts slowly across the town (rose, peach, mint, lilac,
+// butter, sky), white bands at every storey; roofs of scalloped pearly tiles whose colour turns with the angle they
+// are seen at; golden cobbles; pale marble flags with rosy veins
+vec3 rvPastel(vec3 w) {
+  float h = fract(rsN(w.xz * 0.011) * 0.75 + rsN(w.xz * 0.029 + 7.0) * 0.45);
+  // (a painted wall's albedo: pastel, not white - ~0.5-0.7, like real light paints)
+  vec3 c0 = vec3(0.74, 0.5, 0.58), c1 = vec3(0.74, 0.59, 0.44), c2 = vec3(0.5, 0.68, 0.59), c3 = vec3(0.59, 0.55, 0.74), c4 = vec3(0.74, 0.68, 0.46), c5 = vec3(0.5, 0.62, 0.74);
+  float k = h * 6.0;
+  vec3 c = mix(c0, c1, smoothstep(0.0, 1.0, k));
+  c = mix(c, c2, smoothstep(1.0, 2.0, k)); c = mix(c, c3, smoothstep(2.0, 3.0, k));
+  c = mix(c, c4, smoothstep(3.0, 4.0, k)); c = mix(c, c5, smoothstep(4.0, 5.0, k)); c = mix(c, c0, smoothstep(5.0, 6.0, k));
+  return c;
+}
+vec3 rvWall(vec2 uv, vec3 w, out float rough) {
+  float vy = mod(uv.y, 2.8);
+  float band = max(rsBand(vy - 0.06, 0.06), rsBand(vy - 2.74, 0.045));
+  float n = rsN(uv * 2.6) * 0.55 + rsN(uv * 11.0) * 0.45;
+  vec3 c = rvPastel(w) * (0.9 + 0.12 * n) * (0.94 + 0.08 * smoothstep(0.0, 2.8, vy));
+  rough = mix(0.82, 0.45, band);
+  return mix(c, vec3(0.84, 0.81, 0.77), band);
+}
+vec3 rvRoof(vec2 uv, vec3 wn, vec3 w, out float rough) {
+  const vec2 B = vec2(0.36, 0.22);
+  float row = floor(uv.y / B.y), off = mod(row, 2.0) * 0.5;
+  vec2 f = vec2(fract(uv.x / B.x + off) - 0.5, fract(uv.y / B.y));
+  float sc = length(vec2(f.x, (1.0 - f.y) * 0.8));
+  float aa = fwidth(sc) + 1e-3, edge = smoothstep(0.46 - aa, 0.5 + aa, sc);
+  float vd = abs(dot(normalize(cameraPosition - w), wn));
+  float id = rsH(vec2(floor(uv.x / B.x + off), row));
+  vec3 irid = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + vd * 1.3 + id * 0.25 + rsN(w.xz * 0.05) * 0.4));
+  vec3 c = mix(vec3(0.68, 0.62, 0.78), irid * 0.45 + 0.3, 0.6) * (1.0 - 0.38 * edge);
+  rough = mix(0.32, 0.7, edge);
+  return c;
+}
+vec3 rvCobble(vec2 p, out float rough) {
+  float r0;
+  vec3 c = rsCobble(p, r0);
+  float l = dot(c, vec3(0.333));
+  rough = 0.62;
+  return mix(vec3(0.44, 0.33, 0.17), vec3(0.76, 0.62, 0.36), smoothstep(0.08, 0.42, l)) * (0.85 + 0.25 * rsH(floor(p / 0.3)));
+}
+vec3 rvFlag(vec2 p, out float rough) {
+  float r0;
+  vec3 st = rsStone(p * vec2(0.6, 0.65), r0);
+  float mort = 1.0 - smoothstep(0.1, 0.2, dot(st, vec3(0.333)));
+  float vein = smoothstep(0.62, 0.7, rsN(p * 1.7 + rsN(p * 5.0) * 1.5));
+  vec3 c = mix(vec3(0.8, 0.77, 0.75), vec3(0.8, 0.64, 0.7), vein * 0.6) * (0.92 + 0.08 * rsN(p * 9.0));
+  rough = 0.4;
+  return mix(c, vec3(0.66, 0.57, 0.53), mort);
+}
 `;
 
 // (V134: stone's level faces - a wall's top, a step's tread, a sill - flagged, not its courses smeared across them;
@@ -77,6 +127,12 @@ vec3 rsCobble(vec2 p0, out float rough) {
 const BODY = {
   timber: 'rsTimber(ruv, rr)', stone: '(abs(wn.y) > 0.7 ? rsStone(vRsW.xz * vec2(0.62, 0.9), rr) : rsStone(ruv, rr))', slate: 'rsSlate(ruv, rr)',
   cobble: 'rsCobble(vRsW.xz, rr)', flag: 'rsStone(vRsW.xz * vec2(1.0, 2.2), rr)', flagL: 'rsStone(vRsW.xz * vec2(0.55, 0.62), rr)',
+};
+
+// the dream world's skin for each kind
+const DBODY = {
+  timber: 'rvWall(ruv, vRsW, rr)', stone: '(abs(wn.y) > 0.7 ? rvFlag(vRsW.xz, rr) : rvWall(ruv, vRsW, rr))', slate: 'rvRoof(ruv, wn, vRsW, rr)',
+  cobble: 'rvCobble(vRsW.xz, rr)', flag: 'rvFlag(vRsW.xz, rr)', flagL: 'rvFlag(vRsW.xz * 0.8, rr)',
 };
 
 const done = new WeakSet();
@@ -87,7 +143,7 @@ export function dwRestyle(material, kind, { wallMask = false } = {}) {
   const prev = material.onBeforeCompile, key0 = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
   material.onBeforeCompile = function (sh, r) {
     if (prev) prev.call(this, sh, r);
-    for (const k of ['uDWorld', 'uDPortalC', 'uDPortalN', 'uDPortalU', 'uDPortalV', 'uDPortalR']) sh.uniforms[k] = DW.uniforms[k];
+    for (const k of DW_MASK_KEYS) sh.uniforms[k] = DW.uniforms[k];
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRsW;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -100,22 +156,32 @@ export function dwRestyle(material, kind, { wallMask = false } = {}) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vRsW;\n' + DW_MASK_GLSL + PATTERNS)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
   {
-    vec3 rsv = vRsW - cameraPosition; float rsd = length(rsv);
-    float rsK = dwDark(cameraPosition, rsv / max(rsd, 1e-4), rsd)${wallMask ? ' * wallMask' : ''};
-    if (rsK > 0.0) {
+    vec3 rsv = vRsW - cameraPosition; float rsd = length(rsv); vec3 rsdir = rsv / max(rsd, 1e-4);
+    float rsK = dwDark(cameraPosition, rsdir, rsd)${wallMask ? ' * wallMask' : ''};
+    float rsV = dwDream(cameraPosition, rsdir, rsd)${wallMask ? ' * wallMask' : ''};
+    if (rsK > 0.0 || rsV > 0.0) {
       vec3 wn = normalize(cross(dFdx(vRsW), dFdy(vRsW)));
       vec2 t2 = vec2(-wn.z, wn.x);
       t2 = dot(t2, t2) > 1e-6 ? normalize(t2) : vec2(1.0, 0.0);
       vec2 ruv = vec2(dot(vRsW.xz, t2), vRsW.y);
-      float rr = 0.9;
-      vec3 rc = ${BODY[kind]};
-      diffuseColor.rgb = mix(diffuseColor.rgb, rc, rsK);
-      roughnessFactor = mix(roughnessFactor, rr, rsK);
-      metalnessFactor = mix(metalnessFactor, 0.0, rsK);
+      if (rsK > 0.0) {
+        float rr = 0.9;
+        vec3 rc = ${BODY[kind]};
+        diffuseColor.rgb = mix(diffuseColor.rgb, rc, rsK);
+        roughnessFactor = mix(roughnessFactor, rr, rsK);
+        metalnessFactor = mix(metalnessFactor, 0.0, rsK);
+      }
+      if (rsV > 0.0) {
+        float rr = 0.8;
+        vec3 rc = ${DBODY[kind]};
+        diffuseColor.rgb = mix(diffuseColor.rgb, rc, rsV);
+        roughnessFactor = mix(roughnessFactor, rr, rsV);
+        metalnessFactor = mix(metalnessFactor, ${kind === 'slate' ? '0.25' : '0.0'}, rsV);
+      }
     }
   }`);
   };
-  material.customProgramCacheKey = () => key0 + '|rs-' + kind + (wallMask ? 'm' : '');
+  material.customProgramCacheKey = () => key0 + '|rs2-' + kind + (wallMask ? 'm' : '');
   material.needsUpdate = true;
   return material;
 }

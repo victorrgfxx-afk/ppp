@@ -11,7 +11,7 @@ import { SEASON, autumnize } from '../season.js';
 import { DITHER, DITHER_GLSL } from '../taa.js';
 import { CLOUD_SH } from '../lighting.js';
 import { windTree, windShadows, windAuto, windStem } from '../treewind.js';
-import { DW, DW_MASK_GLSL } from '../darkworld/state.js';
+import { DW, DW_MASK_GLSL, DW_MASK_KEYS } from '../darkworld/state.js';
 
 // (V134) where the trees are not, in the world beyond: inside its castles' walls (castles.js sets the rings: x, z,
 // radius^2; main.js the test for the trunks' colliders). In this world they all stand as the map has them.
@@ -220,24 +220,38 @@ function withSwitch(material, near, farSide, key, far = 0) {
     sh.uniforms.uFar = { value: far };
     Object.assign(sh.uniforms, DITHER);
     sh.uniforms.uCcC = TREE_CLEAR.uC; sh.uniforms.uCcN = TREE_CLEAR.uN;
-    for (const k of ['uDWorld', 'uDPortalC', 'uDPortalN', 'uDPortalU', 'uDPortalV', 'uDPortalR']) sh.uniforms[k] = DW.uniforms[k];
+    for (const k of DW_MASK_KEYS) sh.uniforms[k] = DW.uniforms[k];
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vLodT = ${farSide ? '1.0' : '0.0'};
-  vCcIn = 0.0;
+  vCcIn = 0.0; vCcO = vec2(0.0);
 #ifdef USE_INSTANCING
   { vec3 ip = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    vCcO = ip.xz;
     for (int i = 0; i < 12; i++) { if (i >= uCcN) break; vec2 cd = ip.xz - uCcC[i].xy; if (dot(cd, cd) < uCcC[i].z) vCcIn = 1.0; }
     float dd = distance(ip.xz, cameraPosition.xz), band = uDitherOn > 0.5 ? ${LOD_BAND.toFixed(1)} : 0.0;
     float hh = fract(sin(dot(floor(ip.xz), vec2(12.9898, 78.233))) * 43758.5453);
     vLodT = band > 0.0 ? smoothstep(uSwitch - band, uSwitch + band, dd) : ${farSide ? '1.0' : '0.0'};
     if (${farSide ? 'dd < uSwitch - band || (uFar > 0.0 && dd > uFar * (0.78 + 0.22 * hh))' : 'dd > uSwitch + band'}) transformed *= 0.0; }
-#endif`).replace('#include <common>', '#include <common>\nuniform float uSwitch, uFar, uDitherOn;\nvarying float vLodT;\nuniform vec4 uCcC[12];\nuniform int uCcN;\nvarying float vCcIn;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDitherOn, uDitherFrame;\nvarying float vLodT;\nvarying float vCcIn;\n' + DITHER_GLSL + DW_MASK_GLSL)
+#endif`).replace('#include <common>', '#include <common>\nuniform float uSwitch, uFar, uDitherOn;\nvarying float vLodT;\nuniform vec4 uCcC[12];\nuniform int uCcN;\nvarying float vCcIn;\nvarying vec2 vCcO;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDitherOn, uDitherFrame;\nvarying float vLodT;\nvarying float vCcIn;\nvarying vec2 vCcO;\n' + DITHER_GLSL + DW_MASK_GLSL)
+      // (V135) in the dream world the crowns blossom: each tree (by where it stands) cherry pink, apple white, gold or
+      // wisteria lilac, the leaves' own light and shade kept through it
+      .replace('#include <color_fragment>', material.userData.bark ? '#include <color_fragment>' : `#include <color_fragment>
+  {
+    vec3 bD = transpose(mat3(viewMatrix)) * (-vViewPosition); float bL = length(bD);
+    float bv = dwDream(cameraPosition, bD / max(bL, 1e-4), bL);
+    if (bv > 0.0) {
+      float bh = fract(sin(dot(floor(vCcO), vec2(12.9898, 78.233))) * 43758.5453);
+      vec3 bc = bh < 0.4 ? vec3(1.0, 0.7, 0.84) : bh < 0.7 ? vec3(1.0, 0.96, 0.92) : bh < 0.9 ? vec3(1.0, 0.84, 0.42) : vec3(0.82, 0.7, 1.0);
+      float bl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+      diffuseColor.rgb = mix(diffuseColor.rgb, bc * clamp(0.24 + 1.6 * bl, 0.22, 0.78), bv * 0.92);
+    }
+  }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   if (uDitherOn > 0.5 && ${farSide ? 'ditherIGN() >= vLodT' : 'ditherIGN() < vLodT'}) discard;
   if (vCcIn > 0.5) { vec3 ccD = transpose(mat3(viewMatrix)) * (-vViewPosition); float ccL = length(ccD); if (dwDark(cameraPosition, ccD / max(ccL, 1e-4), ccL) > 0.5) discard; }`);
   };
-  m.customProgramCacheKey = () => key + (material.customProgramCacheKey ? material.customProgramCacheKey() : '');
+  m.customProgramCacheKey = () => key + (material.userData.bark ? '|b' : '|l') + (material.customProgramCacheKey ? material.customProgramCacheKey() : '');
   return m;
 }
 

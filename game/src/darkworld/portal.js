@@ -948,8 +948,9 @@ export class Portal {
     dt = Math.min(Math.max(dt || 0, 0), 0.25);
     this.t += dt;
     const cam = camera.getWorldPosition(this._cam), C = this._c, S = this.S, dist = cam.distanceTo(C);
-    if (this.state <= 0 && dist < OPEN_AT) { this.state = 1; this.crackle = 1; if (this.onOpen) this.onOpen(); }
-    else if (this.state === 1 && dist > CLOSE_AT) this.state = -1;
+    // (V135: in the dream world this gate sleeps - it neither opens nor is stepped through: suppress)
+    if (this.state <= 0 && dist < OPEN_AT && !this.suppress) { this.state = 1; this.crackle = 1; if (this.onOpen) this.onOpen(); }
+    else if (this.state === 1 && (dist > CLOSE_AT || this.suppress)) this.state = -1;
     if (this.state === 1) this._open = Math.min(1, this._open + dt / OPEN_S);
     else if (this.state === -1) { this._open = Math.max(0, this._open - dt / CLOSE_S); if (this._open === 0) this.state = 0; }
     this.crackle = Math.max(0, this.crackle - dt / 1.8);
@@ -974,7 +975,7 @@ export class Portal {
     if (this.prevD !== null && (d >= 0) !== (this.prevD >= 0) && cam.distanceTo(this._prev) <= 5) {
       const X = this._x.copy(this._prev).lerp(cam, this.prevD / (this.prevD - d)).sub(C), Rr = DW.uniforms.uDPortalR.value;
       const ex = (X.x * S.u[0] + X.z * S.u[1]) / Rr.x, ey = X.y / Rr.y;
-      if (o > 0.9 && ex * ex + ey * ey < 1) ev = DW.world === 0 ? 'enter' : 'leave';
+      if (o > 0.9 && ex * ex + ey * ey < 1 && !this.suppress) ev = DW.world === 0 ? 'enter' : 'leave';
     }
     this._prev.copy(cam); this.prevD = d;
     return ev;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TEX } from './textures.js';
 import { DW, DW_MASK_GLSL } from './darkworld/state.js';
 import { DW_SKY_GLSL } from './darkworld/darksky.js';
+import { DV_SKY_GLSL } from './darkworld/dreamsky.js';
 
 // The sky dome: a blue gradient with the sun's aureole and a cloud layer that is either an even grey deck with a few
 // thinner patches (overcast, like the user's late-September photos) or separate cumulus heaps lit from the sun's side
@@ -20,6 +21,7 @@ ${DW_MASK_GLSL}
 uniform float uDTime;
 uniform float uDFlash;
 ${DW_SKY_GLSL}
+${DV_SKY_GLSL}
 uniform sampler2D uNoise;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
@@ -136,6 +138,8 @@ void main() {
   // main.js points uSunDir at the moon - the key light then - so the black sun is told the sun is down: the blood
   // moon shows there, not the sun's corona.)
   if (uEnvPass < 0.5) col = mix(col, dwSky(d, uNight > 0.5 ? vec3(0.0, -1.0, 0.0) : uSunDir, uMoonDir, uNight, uTime, uNoise) / max(uBright, 1e-3), dwDark(cameraPosition, d, 1e9));
+  // (V135) the dream world's sky where the eye looks into it (darkworld/dreamsky.js)
+  if (uEnvPass < 0.5) col = mix(col, dvSky(d, uNight > 0.5 ? vec3(0.0, -1.0, 0.0) : uSunDir, uMoonDir, uNight, uTime, uNoise) / max(uBright, 1e-3), dwDream(cameraPosition, d, 1e9));
   gl_FragColor = vec4(col * uBright, 1.0);
 }`;
 

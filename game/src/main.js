@@ -15,6 +15,10 @@ import { CCTV } from './cctv.js';
 import { Megafon } from './megafon.js';
 import { DW, setWorld, nwOnly } from './darkworld/state.js';
 import { Portal } from './darkworld/portal.js';
+import { DreamPortal } from './darkworld/dreamportal.js';
+import { Dreamscape } from './darkworld/dreamscape.js';
+import { DreamLife } from './darkworld/dreamlife.js';
+import { DreamAudio } from './darkworld/dreamaudio.js';
 import { PortalLoading } from './darkworld/loading.js';
 import { Embers } from './darkworld/embers.js';
 import { DarkAudio } from './darkworld/darkaudio.js';
@@ -876,6 +880,7 @@ async function main() {
   TREE_CLEAR.test = (x, z) => DW.world === 1 && castles.inside(x, z);     // (the trees inside their walls: not there beyond)
   castleLit(knights._body); castleLit(knights._clothMat);
   const darkAudio = new DarkAudio(audio);
+  const dreamAudio = new DreamAudio(audio);           // (V135: the dream world's sound - dreamaudio.js)
   const portalLoading = new PortalLoading();
   portal.onOpen = () => { if (audio.ctx) { darkAudio.attach(); darkAudio.opening(); } };
   // its place in the menu's views: 24 m in front of the opening, looking at it (portal.js sets the opening's frame)
@@ -901,12 +906,48 @@ async function main() {
   const crossPortal = async (toDark) => {
     if (audio.ctx) { darkAudio.attach(); darkAudio.whoosh(toDark); }
     await portalLoading.run({ toDark, work: [
-      async () => { setWorld(toDark ? 1 : 0); post.setDark(true); setModernShadows(!toDark); castles.setWorld(toDark ? 1 : 0); },
+      async () => { setWorld(toDark ? 1 : 0); post.setDark(true); setModernShadows(!toDark); castles.setWorld(toDark ? 1 : 0); dreamPortal.setWorld(DW.world); dreamscape.setWorld(DW.world); dreamLife.setWorld(DW.world); portal.suppress = false; },
       async () => { if (audio.ctx) { darkAudio.attach(); darkAudio.setWorld(toDark ? 1 : 0); } },
       // (the embers' and the pass's shaders compiled now, not as a hitch on the first frame after the card)
       async () => { embers.update(0, camera, true); if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 1500))]); },
     ] });
     hud.toast(toDark ? 'Ai trecut în lumea de dincolo: aceeași hartă, altă lume. Te întorci prin același portal.' : 'Te-ai întors în lumea ta.', 6);
+  };
+  // (V135) the dream portal on the Prahova's bank at the end of Strada Gării (darkworld/dreamportal.js): the dream
+  // world beyond it (the same map dreamed: the dream pass, its sky, its land's skin, its creatures and buildings)
+  const dreamPortal = new DreamPortal(scene, { groundAt: (x, z) => world.groundHeight(x, z) });
+  dreamPortal.register(world);
+  // its buildings and air (dreamscape.js): crystal spires on the houses, floating islands, giant mushrooms, lanterns
+  const dreamscape = new Dreamscape(scene, { groundAt, quality: Q.label });
+  // and its creatures (dreamlife.js): sky whales, jellyfish of light, koi in the air, butterflies, spirit stags
+  const dreamLife = new DreamLife(scene, { groundAt, land: dreamscape, quality: Q.label });
+  dreamPortal.onOpen = () => { if (audio.ctx) { dreamAudio.attach(); dreamAudio.opening(); } };
+  const dreamQueue = [];
+  let dreamHint = false;
+  if (!PHOTO_VIEWS.some(v => v.dream)) {
+    const S = dreamPortal.site;
+    PHOTO_VIEWS.push({ dream: true, x: S.x + S.n[0] * 24, z: S.z + S.n[1] * 24, yaw: Math.atan2(S.n[0], S.n[1]), pitch: 0.06, label: 'Portalul de vis — pe malul Prahovei, la capătul străzii' });
+  }
+  const _vsph = new THREE.Sphere();
+  const dreamInView = (cam) => {
+    const R = DW.uniforms.uVPortalR.value;
+    if (R.x <= 0.05) return false;
+    _vsph.center.copy(DW.uniforms.uVPortalC.value); _vsph.radius = R.x + 3;
+    if (_vsph.center.distanceTo(cam.position) > 1500) return false;
+    cam.updateMatrixWorld();
+    _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    return _pf.setFromProjectionMatrix(_pm).intersectsSphere(_vsph);
+  };
+  // stepping through it: the loading in the dream's colours, the switch (today's things gone there as in the dark
+  // world - their shadows and colliders with them; the dark gate asleep there), a word after
+  const crossDream = async (toDream) => {
+    if (audio.ctx) { dreamAudio.attach(); dreamAudio.whoosh(toDream); }
+    await portalLoading.run({ toDark: toDream, theme: 'dream', work: [
+      async () => { setWorld(toDream ? 2 : 0); post.setDream(true); post.setDark(false); setModernShadows(!toDream); castles.setWorld(0); dreamPortal.setWorld(DW.world); dreamscape.setWorld(DW.world); dreamLife.setWorld(DW.world); portal.suppress = toDream; },
+      async () => { if (audio.ctx) { darkAudio.attach(); darkAudio.setWorld(0); dreamAudio.attach(); dreamAudio.setWorld(DW.world); } },
+      async () => { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 1500))]); },
+    ] });
+    hud.toast(toDream ? 'Ai intrat în Țara Viselor: aceeași vale, visată. Te trezești trecând înapoi prin același portal.' : 'Te-ai trezit: ești din nou acasă, pe malul Prahovei.', 6);
   };
   // multiplayer (alpha): the friend in this world (net.js: the room; remote.js: their figure, their car, their name)
   const mp = new Net(), others = new RemotePlayers(scene, vehicles);
@@ -1417,6 +1458,7 @@ async function main() {
   const begin = () => {
     audio.start();
     darkAudio.attach();                                 // (V130: its bus and reverb made now, not as a hitch later)
+    dreamAudio.attach();
     input.enabled = true;
     input.requestLock();
     paused = false; started = true;
@@ -2168,6 +2210,13 @@ async function main() {
       const pev = portal.update(dt, camera);
       if (pev) portalQueue.push(pev);
       if (portalQueue.length && !portalLoading.active) { portalQueue.shift(); crossPortal(DW.world === 0); }   // (each step through it turns the world over)
+      const vev = dreamPortal.update(dt, camera, night);
+      if (vev) dreamQueue.push(vev);
+      if (dreamQueue.length && !portalLoading.active) { dreamQueue.shift(); crossDream(DW.world === 0); }
+      if (!dreamHint && DW.world !== 1 && Math.hypot(camera.position.x - DW.uniforms.uVPortalC.value.x, camera.position.z - DW.uniforms.uVPortalC.value.z) < 30) {
+        dreamHint = true;
+        hud.toast('Portalul de vis: treci prin el ca să intri în Țara Viselor', 6);
+      }
       if (DW.world === 1 && !paused && (darkFlashT -= dt) <= 0) {
         darkFlashT = 7 + Math.random() * 18; darkFlash = 1;
         const km = 0.6 + Math.random() * 2.4;
@@ -2175,7 +2224,8 @@ async function main() {
       }
       darkFlash = Math.max(0, darkFlash - dt * 2.2);
       DW.uniforms.uDFlash.value = darkFlash > 0 ? darkFlash * (0.65 + 0.35 * Math.sin(t * 47)) : 0;
-      if (audio.ctx) { darkAudio.attach(); darkAudio.update(dt, { camera, portal: { pos: DW.uniforms.uDPortalC.value, normal: DW.uniforms.uDPortalN.value, openness: portal.openness }, world: DW.world }); }
+      if (audio.ctx) { darkAudio.attach(); darkAudio.update(dt, { camera, portal: { pos: DW.uniforms.uDPortalC.value, normal: DW.uniforms.uDPortalN.value, openness: portal.openness }, world: DW.world === 1 ? 1 : 0 }); }   // (V135: the dream world is not the dark one)
+      if (audio.ctx) dreamAudio.update(dt, { camera, portal: { pos: DW.uniforms.uVPortalC.value, openness: dreamPortal.openness }, world: DW.world, whales: dreamLife.whales.list });
       if (!portalHint && Math.hypot(camera.position.x - DW.uniforms.uDPortalC.value.x, camera.position.z - DW.uniforms.uDPortalC.value.z) < 30) {
         portalHint = true;
         hud.toast('Portalul: treci prin deschiderea lui ca să intri în lumea de dincolo', 6);
@@ -2695,11 +2745,17 @@ async function main() {
     // embers') compiled while loading, not as a hitch when the opening first comes into view (in this world, with the
     // opening out of view, the picture is the same)
     {
-      const dv = DW.world === 1 || frameNo < 6 || portalInView(gopro ? post.viewCam : camera);
-      post.setDark(dv || portalLoading.active);
+      const dv = DW.world !== 2 && (DW.world === 1 || frameNo < 6 || portalInView(gopro ? post.viewCam : camera));
+      post.setDark(dv || (portalLoading.active && DW.world !== 2));
+      // (V135) the dream pass likewise: in the dream world, or with its portal in view (and its shaders warm at start)
+      const vv = DW.world !== 1 && (DW.world === 2 || frameNo < 6 || dreamInView(gopro ? post.viewCam : camera));
+      post.setDream(vv || (portalLoading.active && DW.world !== 1), night);
       embers.update(paused ? 0 : dt, camera, dv);
       const dwc = { camera, active: dv, world: DW.world, night, t }, ddt = paused ? 0 : dt;
       knights.update(ddt, dwc); dragons.update(ddt, dwc); wraiths.update(ddt, dwc); medieval.update(ddt, dwc); castles.update(ddt, dwc);
+      const vc = gopro ? post.viewCam : camera, vpx = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(vc.fov || 70) / 2));
+      dreamscape.update(ddt, { camera, active: vv, t, px: vpx });
+      dreamLife.update(ddt, { camera, active: vv, t, night });
     }
     post.lens.aim(camera);
     post.composer.render(dt);
@@ -2720,7 +2776,7 @@ async function main() {
   }
 
   // automated test hooks (used by tools/test.mjs)
-  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, medieval, castles, setModernShadows, modernMeshes, modernBoxes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
+  window.__game = { pond, flood, bunker, veghe, cctv, megafon, portal, dreamPortal, dreamscape, dreamLife, dreamAudio, crossDream, embers, darkAudio, portalLoading, DW, setWorld, crossPortal, knights, dragons, wraiths, medieval, castles, setModernShadows, modernMeshes, modernBoxes, cigar, cigWind, POWER, relayLm, relayUse, thunder, windthrow, longGuns, clouds, sky, snowRoofs, icicles, lampLight, eyeState, glasses, wearGlasses, EYE, jets, mission, tuner, TRACTION, wheelFX, audio, geo: geoWorld.info, geoWorld, mirrors, driver, get sun() { return sunInfo; }, get sunOcc() { return sunOcc; }, get golden() { return golden; }, goldenTime, get moon() { return moonInfo; }, get night() { return night; }, get horror() { return horror; }, bear, wildlife, birds, share, lightning, maybach, moonBeam, flashlight, cascades, forest, sceneTime, goToForest, hikers, RAIN, SNOW, STORM, rainOcc, runoff, eaves, firs, trail, snowLee, blanket, snowProbe, snowPack, leeSkip, get shelter() { return shelter; }, shelterAt, get windSpeed() { return windSpeed; }, get gust() { return gust; }, get treeWind() { return treeWind; }, glock, range, setWind: (i) => { windPick = i; if (i >= 0) treeWind = WIND_PICKS[i][0]; }, get time() { return t; }, set time(v) { t = v; }, setWeather, setHour, get weather() { return weatherKey; }, get hour() { return hour; }, post, dogs, walkers, player, vehicles, camera, renderer, scene, farScene, views: PHOTO_VIEWS, gotoView, enterCar, campfire, mp, others, joinFriend, get riding() { return riding; }, exitCar: () => exitCar(true), begin, get mode() { return mode; }, input, world, TEX, M };
 }
 
 main().catch((e) => {

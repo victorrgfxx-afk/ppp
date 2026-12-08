@@ -36,6 +36,7 @@ import { prepareBiserica } from './biserica.js';
 import { prepareUrcus } from './urcus.js';
 import { prepareSonda } from './sonda.js';
 import { preparePortalGround } from '../darkworld/portal.js';
+import { prepareDreamGround } from '../darkworld/dreamportal.js';
 import { dwRestyle } from '../darkworld/restyle.js';
 import { nwOnly } from '../darkworld/state.js';
 import { prepareMagazie } from './magazie.js';
@@ -93,6 +94,7 @@ export function buildGeoWorld(scene, world, quality, renderer, gt, log = () => {
   prepareUrcus();                                       // the lane up to the cross (the user's clip): its real width, the trees by its first bend
   prepareSonda();                                       // the oil wells in the wood (photos 84-86): the pad levelled, no forest on it
   preparePortalGround();                                // (V130) the portal's dais on the hill: levelled, no trees or fences on it
+  prepareDreamGround();                                 // (V135) the dream portal's spot on the Prahova's bank: no trees or fences
   prepareMagazie();                                     // the shepherds' shed on the hill of the cross (the user's pin): its terrace, its yard clear
   prepareReleu();                                       // (V120) the commune's transformer station in the wood up there: its clearing, its line's corridor
   // the roads (roadbed.js, V79): their data put right, every ribbon planned and kept clear of the buildings, the lesser
