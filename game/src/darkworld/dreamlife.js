@@ -712,8 +712,9 @@ class Stags {
     }
     return false;
   }
+  // (open ground: clear of the houses by 10 m - a meadow, a field, not a yard between houses - off roads and water)
   _ok(x, z) {
-    if (this.land && !this.land.open(x, z, 2.5)) return false;
+    if (this.land && !this.land.open(x, z, 10)) return false;
     const g = this.groundAt(x, z);
     if (!Number.isFinite(g)) return false;
     return Math.abs(this.groundAt(x + 2, z) - g) < 1.2 && Math.abs(this.groundAt(x, z + 2) - g) < 1.2;

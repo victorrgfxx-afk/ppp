@@ -853,6 +853,82 @@ Jocul se joacă pe calculator, cu tastatură și mouse. Versiunea pentru telefon
     * la Peugeot-ul de 500 km/h Stage 1 nu se simte sub ~360 km/h: până acolo îl limitează aderența (1,43 g), nu puterea. Se simte peste, și la limitator (500 → până la ~599 km/h dacă îi ridici harta);
     * interfața e un desen original („ECU LAB”, „FLASH OBD”), nu copia unui program sau a unui aparat real.
   * **Surse:** ghiduri generale: [Blackcircles](https://www.blackcircles.com/news/car-engine-remapping-guide), [DailyDriven](https://dailydriven.ro/en/ecu-stage-1-remapping-chip-tuning-guide-benefits-and-costs-1596166), [HP Academy](https://www.hpacademy.com/blog/what-is-a-stage-1-tune/); reguli la scriere: [ECUTools](https://ecutools.eu/publications/general-rules-and-safety-precautions-for-working-with-a-vehicle-when-reflashing-ecus), [MG Flasher](https://mgflasher.atlassian.net/wiki/spaces/MGFLASHER/pages/28737557/Vehicle+requirements+and+preparation+for+flashing); cifre pe motoare: [320d](https://chiptuningreseller.com/chip-tuning/cars/bmw/3-serie/e9x-2005-2010/320d/787), [118d](https://chiptuningreseller.com/chip-tuning/cars/bmw/1-serie/e8x-lci-2007-2011/118d/691), [508 2.0 HDi](https://chiptuningreseller.com/chip-tuning/cars/peugeot/508/ph1-2011-2014/20-hdi/3895), [Focus 1.6 TDCi](https://chiptuningreseller.com/chip-tuning/cars/ford/focus/364-ii-2004-2010/1917-16-tdci/1917), [Kuga 2.0 TDCi](https://ndautorepairs.co.uk/remapping/ford-kuga-2008-2013-2-0-tdci-140hp/), [Golf IV 1.9 TDI](https://chiptuningreseller.com/chip-tuning/cars/volkswagen/golf/golf-iv-1997-2003/19-tdi/5057), [T5 2.0 TDI](https://lessandmore.file-service.com/tuning-specs/volkswagen/transporter-multivan/t5-2009-2015/20-tdi-cr-140hp), [A 180 CDI](https://byteflash.co.uk/tuning-files/mercedes/a/w169-2004-2012/180-cdi-109hp/), [Kangoo 1.5 dCi](https://chiptuningreseller.com/chip-tuning/cars/renault/kangoo-express-van-van/881-2013/4248-15-dci/4248), [Doblò 1.3 Multijet](https://chiptuningreseller.com/chip-tuning/cars/fiat/doblo/2015-2020/13-multijet/19306), [Sandero 0.9 TCe](https://ndautorepairs.co.uk/remapping/dacia-sandero-2016-2020-0-9-tce-90hp/), [Corsa 1.2](https://lessandmore.file-service.com/tuning-specs/opel/corsa/c-2000-2006/12i-16v-75hp), [Logan 1.4](https://activemotion-performance.file-service.com/en/tuning-specs/dacia/logan/2004-2012/14i-75hp), [GLS 600](https://chiptuningreseller.com/chip-tuning/cars/mercedes-benz/gls/5502-2023/22767-600-maybach-euro-6d-isc-fcm-2023/22767), [CFORCE 520](https://www.cfmoto.com.au/model/cforce-520).
+* **Țara Viselor: o a treia lume, prin portalul de pe malul Prahovei (V135)** (`src/darkworld/` nou: `dreamportal.js`, `dreampass.js`, `dreamsky.js`, `dreamscape.js`, `dreamlife.js`, `dreamaudio.js`; `src/darkworld/state.js`, `restyle.js`, `portal.js`, `loading.js`, `src/geo/trees.js`, `src/geo/index.js`, `src/sky.js`, `src/post.js`, `src/main.js`):
+  * **Unde e portalul:** pe malul Prahovei, imediat după capătul Străzii Gării. Locul e ales din datele hărții, nu ghicit:
+    * strada se termină la ~149 m de casă, drumeagul de pe mal e la ~170 m;
+    * malul e uscat și neted până la ~192 m, iar apa începe la ~196 m;
+    * acolo nu sunt case, pădure sau garduri;
+    * portalul stă la 186 m, cu fața spre stradă: îl vezi drept în față când cobori strada.
+  * **Cum arată:**
+    * un inel de marmură albă cu o bandă de aur, înfășurat de o viță cu flori care strălucesc;
+    * deasupra, o semilună de aur cu o stea;
+    * două coloane cu globuri de lumină, pe un podium de marmură cu trepte și incrustații aurii;
+    * petale și scântei se rotesc în jurul lui;
+    * prin deschidere se vede deja Țara Viselor (aurie ziua, violetă noaptea), iar marginea ei strălucește și se rotește.
+    * Se deschide când ajungi la ~60 m, cu un arpegiu de harpă, și se închide când te depărtezi la peste ~140 m.
+  * **Trecerea:**
+    * treci prin el mergând, fără niciun buton;
+    * apare un ecran de încărcare în culorile visului: „ADORMI PE MALUL PRAHOVEI — ȚARA VISELOR”;
+    * te întorci prin același portal: „TE TREZEȘTI — ÎNAPOI ACASĂ”;
+    * cât ești în vis, portalul întunecat de pe deal doarme. Lumile nu se amestecă: în lumea întunecată nu se vede visul, iar în vis nu se vede lumea întunecată.
+  * **Efectul de vis** (un pas peste imagine, doar unde se vede visul):
+    * **blur de vis:** imaginea se înmoaie cu o copie încețoșată a ei, puțin în centru și tot mai mult spre margini, unde se topește; ce e cu adevărat luminos (cerul, soarele pe un perete, luminile) strălucește;
+    * **tentă de galben:** albastrul e ținut în frâu și umbrele sunt încălzite, iar culorile rămân vii (cerul primește puțin mai puțin din ea);
+    * **lumina:** o ceață aurie cu distanța; marginile se pierd într-o strălucire aurie (nu în negru); o pată de lumină care trece încet; câteva sclipiri moi în patru raze, care apar și se sting;
+    * **halucinații:**
+      * imaginea tremură ușor (mai tare spre margini) și „respiră”;
+      * culorile alunecă încet, diferit în fiecare parte a ecranului;
+      * ce e luminos lasă dâre (cadrele de dinainte persistă o clipă);
+      * o a doua imagine, slabă, plutește în jurul primeia (vedere dublă);
+      * marginile au o franjă de culoare;
+      * la fiecare 14–30 s, o undă trece prin tot ecranul;
+      * la fiecare 22–44 s, un val de culoare traversează imaginea în ~4,5 s și întoarce nuanțele pe unde trece.
+  * **Cerul de vis:**
+    * **ziua:** pastel, crem auriu la orizont, piersică-roz mai sus și albastru-lavandă la zenit;
+    * un soare mare și blând, cu haloul de 22° în culorile curcubeului;
+    * un curcubeu adevărat, în partea opusă soarelui: arcul principal la 42°, al doilea la 51°, cu culorile în ordinea reală;
+    * nori roz ca vata și o auroră slabă;
+    * **noaptea:** indigo și violet, stele colorate care sclipesc, o lună uriașă cu halou și aurora mai vie.
+  * **Harta, visată:** aceleași forme 1:1, cu alte suprafețe:
+    * case în tencuieli pastel cu brâie albe la fiecare etaj, iar nuanța se schimbă încet de la un capăt la altul al satului;
+    * acoperișuri din solzi de sidef irizat;
+    * drumuri din piatră aurie și trotuare din marmură cu vinișoare roz;
+    * pomii sunt înfloriți: roz, alb, auriu, liliachiu;
+    * lucrurile moderne (mașini, stâlpi, cabluri, marcaje) nu sunt acolo, ca în lumea întunecată.
+  * **Clădiri de vis:**
+    * turnuri de cristal pe casele mai mari din jurul tău: o spirală de sidef răsucită, un inel de aur și un cristal care plutește și se rotește deasupra (roz, turcoaz, auriu, liliachiu);
+    * șase insule plutitoare peste vale, fiecare cu iarbă și stâncă dedesubt, cu un pavilion cu cupolă de aur sau un pom înflorit, o cascadă de lumină care cade de pe margine și stânci mici care se rotesc în jur;
+    * ciuperci uriașe pe pajiști (nu pe drumuri, în case sau în apă), cu pălării pastel cu pete care strălucesc și lamele luminoase dedesubt;
+    * sute de lampioane care se înalță încet de peste tot;
+    * polen auriu care sclipește în aer și petale de trandafir care cad.
+  * **Creaturi fictive:**
+    * **balene de cer:** 4–6, după calitate, plus un pui lângă mama lui. Înoată în bucle mari peste vale, mereu la ~50–80 m peste cel mai înalt teren de sub bucla lor. Prima trece pe deasupra râului, lângă portal, și e primul lucru pe care îl vezi dincolo de el. Seamănă cu balena cu cocoașă: aripioare lungi și albe, pliuri pe gât, burta de sidef. Au pete pe flancuri care pulsează și strălucesc mai tare noaptea, și le auzi cântecul;
+    * **meduze de lumină:** urcă încet prin aer în jurul tău; clopotul pulsează, tentaculele unduiesc;
+    * **pești koi zburători:** în bancuri, deasupra acoperișurilor (kohaku, showa, ogon, tancho), cu cozi lungi ca un văl;
+    * **fluturi luminoși** deasupra ierbii din jurul tău;
+    * **cerbi-spirit:** cerbi din lumină, cu coarne de cristal, care pasc pe pajiști și se plimbă încet. Dacă te apropii la ~13 m, fug și se topesc în aer; turma apare apoi în altă parte.
+  * **Sunetul** (Web Audio, generat în joc, fără fișiere):
+    * un pad de acorduri lente (fa lidian: Fmaj9, Am11, Dm9, Si♭maj9) care alunecă dintr-unul în altul;
+    * o cutie muzicală cu clopoței rari și, din când în când, o frază;
+    * cântecul balenelor, din direcția celei mai apropiate, mai încet cu distanța și cu ecou;
+    * zumzetul de sticlă al portalului;
+    * harpa la deschidere și glissando-ul la trecere.
+    * Nivelurile, măsurate offline: padul ~-31 dBFS RMS, o balenă apropiată ~-26 dBFS RMS, trecerea cu vârfuri pe la ~-9 dBFS.
+  * **Reglat pe măsurători, nu după ochi:**
+    * am citit pixelii aceleiași imagini cu pasul de vis pornit și oprit și am găsit că estomparea lui amplifica lumina de 1,26–1,52 ori, pentru că ponderile ei nu adunau 1;
+    * după normalizare, imaginea cu pasul pornit păstrează culorile și adâncimea; cerul nu mai iese alb ars;
+    * pereții pastel au albedo ~0,5–0,8, ca vopselele deschise reale, nu alb pur.
+  * **Testat în jocul complet** (trecere reală, mergând prin portal; capturi de zi și de noapte):
+    * intrarea și ieșirea funcționează;
+    * portalul întunecat funcționează în continuare, iar lumea întunecată arată ca înainte;
+    * 472 de programe de shader se compilează toate, fără nicio eroare;
+    * în vis se desenează mai puțin decât acasă (~1.735 de apeluri de desenare pe cadru, față de ~2.156), pentru că lucrurile moderne lipsesc acolo;
+    * acasă, creaturile și clădirile de vis nu mai lucrează deloc.
+  * **Limite, spuse cinstit:**
+    * creaturile sunt de atmosferă: nu te ating și nu le poți atinge, doar cerbii fug de tine;
+    * pădurea de pe dealurile îndepărtate rămâne verde, doar pomii din apropiere înfloresc;
+    * insulele plutitoare și buclele balenelor sunt mereu în aceleași locuri;
+    * testele sunt făcute pe randare software (SwiftShader); pe o placă video reală totul merge mult mai repede.
 * **Castele în lumea de dincolo, și intri în ele (V134)** (`src/darkworld/castles.js` și `src/darkworld/castlelight.js` noi; `src/darkworld/knights.js`, `src/darkworld/wraiths.js`, `src/darkworld/restyle.js`, `src/geo/trees.js`, `src/lighting.js`, `src/main.js`):
   * **Unde sunt:**
     * **castelul mare de pe Dealul Crucii:** pe locul cel mai înalt și mai neted de lângă cruce, departe de pădure, de cruce, de magazie, de releu, de buncăr și de Maybach; poarta e spre cruce;

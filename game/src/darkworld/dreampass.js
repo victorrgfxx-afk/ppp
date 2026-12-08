@@ -12,7 +12,7 @@ import { DW, DW_MASK_GLSL } from './state.js';
 //    drifting over; a few soft four-pointed glints twinkling in and out;
 //  - hallucinations: the picture slowly wavers (more toward the edges) and breathes, its hues drift, what is bright
 //    leaves trails (the last frames linger), a faint second picture drifts round it (double vision), a chromatic
-//    fringe at the edges, now and then a ripple across it.
+//    fringe at the edges, now and then a ripple across it, and now and then a wave of colour sweeping over it.
 // Where the eye looks through the dream portal's opening (from either world) its rim glows gold and swirls.
 // Cost while on: three small passes at quarter size (the blur), one at half (the afterimage), one full-screen pass
 // (at most ~8 fetches a pixel; 1 in the normal world away from the opening), plus a copy of the scene's depth.
@@ -21,7 +21,9 @@ const VERT = /* glsl */`
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const DEPTH_COPY = /* glsl */`uniform sampler2D tDepth; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tDepth, vUv).r, 0.0, 0.0, 1.0); }`;
-// a 13-tap downsample (a tent over 4x4), a little brighter where it is bright (the glow's source)
+// a 13-tap downsample (a tent over 4x4): its weights sum to 1 - the blur keeps the picture's own brightness (the
+// glow is taken from it in the main pass, above a threshold; measured: an unnormalized tap set here once made the
+// soft focus alone lift the sky to white)
 const DOWN = /* glsl */`
 uniform sampler2D tSrc; uniform vec2 uTexel; varying vec2 vUv;
 void main() {
@@ -32,8 +34,7 @@ void main() {
       + texture2D(tSrc, vUv + uTexel * vec2(0.0, -2.0)).rgb + texture2D(tSrc, vUv + uTexel * vec2(0.0, 2.0)).rgb) * 0.0625;
   c += (texture2D(tSrc, vUv + uTexel * vec2(-2.0, -2.0)).rgb + texture2D(tSrc, vUv + uTexel * vec2(2.0, -2.0)).rgb
       + texture2D(tSrc, vUv + uTexel * vec2(-2.0, 2.0)).rgb + texture2D(tSrc, vUv + uTexel * vec2(2.0, 2.0)).rgb) * 0.03125;
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  gl_FragColor = vec4(c * (0.85 + 0.5 * smoothstep(0.45, 0.95, l)), 1.0);
+  gl_FragColor = vec4(c / 1.125, 1.0);
 }`;
 // a 9-tap gaussian along one axis
 const BLUR = /* glsl */`
@@ -61,13 +62,14 @@ uniform float uLight;           // the air's own colours dimmed as the exposure 
 uniform float uDTime;
 uniform float uNight;
 uniform vec4 uRipple;           // a ripple across the screen: its centre (uv), its age (s), its strength
+uniform vec4 uWave;             // a wave of colour sweeping across: its direction (cos, sin), its age (s), on
 ${DW_MASK_GLSL}
 varying vec2 vUv;
 
 const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
 const float FAR = 1e9;
 const float RIM_DEPTH = 0.6;
-const vec3 HAZE = vec3(1.0, 0.94, 0.76);
+const vec3 HAZE = vec3(1.0, 0.9, 0.66);
 const vec3 HAZE_NIGHT = vec3(0.42, 0.34, 0.6);
 
 vec3 rayDir(vec2 uv) { vec4 v = uInvProj * vec4(uv * 2.0 - 1.0, -1.0, 1.0); return normalize(uCamRot * (v.xyz / v.w)); }
@@ -111,20 +113,28 @@ vec3 dreamLook(vec2 uv, float dist, vec3 dir) {
   // double vision: a faint second picture (soft) drifting slowly round the first
   vec2 go = vec2(sin(t * 0.23), cos(t * 0.17)) * (0.004 + 0.003 * sin(t * 0.11));
   col = mix(col, textureLod(tBlur, clamp(wuv + go, 0.001, 0.999), 0.0).rgb, 0.16);
-  // the glow (screened): from what is bright, not a lift of everything
-  vec3 gl = blur * smoothstep(0.25, 0.9, dot(blur, LW));
-  col = 1.0 - (1.0 - col) * (1.0 - gl * 0.45);
-  // the light of the dream: softened colours, a honey-yellow cast, warm lifted shadows, cream highlights (the sky
-  // keeps half its own colours: a golden land under a soft vault)
-  float l = dot(col, LW), tk = dist >= FAR * 0.5 ? 0.5 : 1.0;
-  vec3 tc = mix(vec3(l), col, 0.88);
-  tc = tc * mix(vec3(1.05, 1.02, 0.8), vec3(0.94, 0.9, 1.08), uNight) + mix(vec3(0.05, 0.04, 0.0), vec3(0.03, 0.02, 0.06), uNight) * (1.0 - l);
-  tc = mix(tc, tc * vec3(1.02, 1.0, 0.9) + vec3(0.03, 0.026, 0.0), smoothstep(0.55, 1.0, l) * 0.5);
+  // the glow (screened): only from what is bright (the sky, the sun on a wall, the lights) - a bloom, not a lift of
+  // everything (the dream world under it is already light and clear: measured, keep its colours)
+  vec3 gl = max(blur - 0.7, 0.0) * 1.5;
+  col = 1.0 - (1.0 - col) * (1.0 - clamp(gl, 0.0, 1.0) * 0.45);
+  // the light of the dream: a honey-yellow cast - the blue held back, the shadows warmed - the colours kept (the sky
+  // takes a little less of it: a golden land under a soft vault)
+  float l = dot(col, LW), tk = dist >= FAR * 0.5 ? 0.6 : 1.0;
+  vec3 tc = mix(vec3(l), col, 0.92);
+  tc = tc * mix(vec3(1.03, 1.0, 0.84), vec3(0.94, 0.9, 1.08), uNight) + mix(vec3(0.035, 0.028, 0.0), vec3(0.03, 0.02, 0.06), uNight) * (1.0 - l);
   col = mix(col, tc, tk);
   // the hues drift, slowly, differently across the picture
   col = max(hueTurn(col, 0.1 * sin(t * 0.19 + uv.x * 2.3 + uv.y * 1.4) + 0.05 * sin(t * 0.53 - uv.y * 3.0)), 0.0);
+  // the wave of colour: a broad band crossing the picture in ~4.5 s, turning the hues and deepening them as it passes
+  if (uWave.w > 0.0) {
+    float pos = dot((uv - 0.5) * vec2(asp, 1.0), uWave.xy), front = -1.15 + uWave.z * 0.5;
+    float band = exp(-pow((pos - front) * 3.0, 2.0)) * smoothstep(0.0, 0.6, uWave.z) * (1.0 - smoothstep(3.8, 4.8, uWave.z));
+    col = max(hueTurn(col, band * 1.4), 0.0);
+    float lw = dot(col, LW);
+    col = max(mix(vec3(lw), col, 1.0 + band * 0.5), 0.0);
+  }
   // the haze: a pastel-gold veil with the distance (the sky only toward its horizon)
-  float fog = dist >= FAR * 0.5 ? (1.0 - smoothstep(0.0, 0.3, dir.y)) * 0.3 : (1.0 - exp(-pow(dist / 700.0, 1.25))) * 0.45;
+  float fog = dist >= FAR * 0.5 ? (1.0 - smoothstep(0.0, 0.3, dir.y)) * 0.25 : (1.0 - exp(-pow(dist / 900.0, 1.25))) * 0.35;
   col = mix(col, mix(HAZE, HAZE_NIGHT, uNight) * uLight, fog);
   // the afterimage: what was bright lingers a moment, a little drawn toward the middle (the trails of a dream)
   if (uHasHist > 0.5) {
@@ -147,7 +157,7 @@ vec3 dreamLook(vec2 uv, float dist, vec3 dir) {
   col += vec3(1.0, 0.82, 0.42) * leak * 0.07 * (1.0 - uNight * 0.6);
   float ev = smoothstep(0.38, 1.1, er);
   col *= mix(vec3(1.0), mix(vec3(0.97, 0.9, 0.7), vec3(0.5, 0.4, 0.66), uNight), ev * 0.5);
-  col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - mix(vec3(1.0, 0.84, 0.45), vec3(0.36, 0.28, 0.6), uNight) * ev * ev * 0.2);
+  col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - mix(vec3(1.0, 0.84, 0.45), vec3(0.36, 0.28, 0.6), uNight) * ev * ev * 0.15);
   return col;
 }
 
@@ -218,6 +228,7 @@ export class DreamPass extends Pass {
         uHasDepth: { value: 0 }, uHasHist: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
         uInvProj: { value: new THREE.Matrix4() }, uCamRot: { value: new THREE.Matrix3() }, uProjRot: { value: new THREE.Matrix4() },
         uCamPos: { value: new THREE.Vector3() }, uLight: { value: 1 }, uNight: { value: 0 }, uRipple: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
+        uWave: { value: new THREE.Vector4(1, 0, 0, 0) },
       },
       vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false,
     });
@@ -225,6 +236,7 @@ export class DreamPass extends Pass {
     this.fresh = false;
     this.hook = (renderer, rb) => this.keepDepth(renderer, rb);
     this.ripT = 12 + Math.random() * 10; this.rip = null;
+    this.waveT = 20 + Math.random() * 15; this.wave = null;
     this.enabled = false;
   }
   get enabled() { return this._on === true; }
@@ -273,8 +285,11 @@ export class DreamPass extends Pass {
     if (DW.world === 2) {
       if (this.rip) { this.rip.age += dt; if (this.rip.age > 3) this.rip = null; }
       else if ((this.ripT -= dt) <= 0) { this.ripT = 14 + Math.random() * 16; this.rip = { x: 0.25 + Math.random() * 0.5, y: 0.3 + Math.random() * 0.4, age: 0 }; }
-    } else this.rip = null;
+      if (this.wave) { this.wave.age += dt; if (this.wave.age > 4.8) this.wave = null; }
+      else if ((this.waveT -= dt) <= 0) { this.waveT = 22 + Math.random() * 22; const a = Math.random() * Math.PI * 2; this.wave = { c: Math.cos(a), s: Math.sin(a), age: 0 }; }
+    } else { this.rip = null; this.wave = null; }
     u.uRipple.value.set(this.rip?.x ?? 0.5, this.rip?.y ?? 0.5, this.rip?.age ?? 0, this.rip ? 1 : 0);
+    u.uWave.value.set(this.wave?.c ?? 1, this.wave?.s ?? 0, this.wave?.age ?? 0, this.wave ? 1 : 0);
     u.tDiffuse.value = readBuffer.texture;
     u.uHasDepth.value = this.fresh && this.depth.width === w && this.depth.height === h ? 1 : 0;
     u.uHasHist.value = this.histOk && DW.world === 2 ? 1 : 0;

@@ -20,9 +20,10 @@ vec3 dvSky(vec3 d, vec3 sunDir, vec3 moonDir, float night, float t, sampler2D no
   float y = d.y, hy = max(y, 0.0);
   float day = 1.0 - night;
   // the vault
-  vec3 hor = mix(vec3(1.3, 1.08, 0.66), vec3(0.16, 0.08, 0.20), night);
-  vec3 mid = mix(vec3(1.12, 0.9, 0.84), vec3(0.07, 0.04, 0.14), night);
-  vec3 zen = mix(vec3(0.6, 0.7, 1.12), vec3(0.015, 0.012, 0.05), night);
+  // (as bright as the day's own sky, not brighter: a pastel that the exposure keeps a colour)
+  vec3 hor = mix(vec3(0.98, 0.82, 0.6), vec3(0.16, 0.08, 0.20), night);
+  vec3 mid = mix(vec3(0.8, 0.62, 0.7), vec3(0.07, 0.04, 0.14), night);
+  vec3 zen = mix(vec3(0.36, 0.45, 0.86), vec3(0.015, 0.012, 0.05), night);
   vec3 col = mix(hor, mid, smoothstep(0.0, 0.22, hy));
   col = mix(col, zen, smoothstep(0.18, 0.85, hy));
   col = mix(hor * 0.85, col, smoothstep(-0.12, 0.0, y));
@@ -37,8 +38,8 @@ vec3 dvSky(vec3 d, vec3 sunDir, vec3 moonDir, float night, float t, sampler2D no
   float aa = acos(clamp(dot(d, -sunDir), -1.0, 1.0));
   float b1 = (aa - 0.718) / 0.03, b2 = (aa - 0.89) / 0.045;
   float bow = smoothstep(-0.02, 0.06, y) * up * day;
-  col += dvSkySpectrum(clamp(0.5 - b1 * 0.32, 0.0, 1.0)) * exp(-b1 * b1 * 0.5) * 0.22 * bow;
-  col += dvSkySpectrum(clamp(0.5 + b2 * 0.3, 0.0, 1.0)) * exp(-b2 * b2 * 0.5) * 0.08 * bow;
+  col += dvSkySpectrum(clamp(0.5 - b1 * 0.32, 0.0, 1.0)) * exp(-b1 * b1 * 0.5) * 0.3 * bow;
+  col += dvSkySpectrum(clamp(0.5 + b2 * 0.3, 0.0, 1.0)) * exp(-b2 * b2 * 0.5) * 0.1 * bow;
   // night: dense coloured stars, twinkling; the huge pale moon and its halo
   if (night > 0.001) {
     vec3 sq = d * 210.0;
@@ -59,7 +60,7 @@ vec3 dvSky(vec3 d, vec3 sunDir, vec3 moonDir, float night, float t, sampler2D no
   float dens = smoothstep(0.46, 0.7, c) * smoothstep(0.0, 0.12, y);
   float c2 = texture2D(noise, p + normalize(sunDir.xz + 1e-4) * 0.012).r;
   float lit = clamp(0.55 + (c - c2) * 6.0, 0.0, 1.0);
-  vec3 cloud = mix(mix(vec3(0.8, 0.66, 0.9), vec3(1.4, 1.12, 0.98), lit), mix(vec3(0.05, 0.04, 0.1), vec3(0.22, 0.16, 0.32), lit), night);
+  vec3 cloud = mix(mix(vec3(0.72, 0.56, 0.8), vec3(1.25, 1.0, 0.95), lit), mix(vec3(0.05, 0.04, 0.1), vec3(0.22, 0.16, 0.32), lit), night);
   cloud += vec3(1.0, 0.75, 0.5) * pow(max(mu, 0.0), 8.0) * 0.6 * up;
   col = mix(col, cloud, dens * 0.9);
   // the aurora: curtains of rose and teal light swaying round the sky, brighter by night

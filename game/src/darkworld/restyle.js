@@ -74,9 +74,10 @@ vec3 rsCobble(vec2 p0, out float rough) {
 // butter, sky), white bands at every storey; roofs of scalloped pearly tiles whose colour turns with the angle they
 // are seen at; golden cobbles; pale marble flags with rosy veins
 vec3 rvPastel(vec3 w) {
-  float h = fract(rsN(w.xz * 0.011) * 0.75 + rsN(w.xz * 0.029 + 7.0) * 0.45);
-  // (a painted wall's albedo: pastel, not white - ~0.5-0.7, like real light paints)
-  vec3 c0 = vec3(0.74, 0.5, 0.58), c1 = vec3(0.74, 0.59, 0.44), c2 = vec3(0.5, 0.68, 0.59), c3 = vec3(0.59, 0.55, 0.74), c4 = vec3(0.74, 0.68, 0.46), c5 = vec3(0.5, 0.62, 0.74);
+  float h = fract(rsN(w.xz * 0.03) * 0.8 + rsN(w.xz * 0.071 + 7.0) * 0.45);
+  // (a painted wall's albedo: pastel, not white - ~0.5-0.7, like real light paints; rose, coral, mint, lilac, sky
+  // and pink, the colours that stay colours under the dream's golden light)
+  vec3 c0 = vec3(0.78, 0.45, 0.56), c1 = vec3(0.8, 0.52, 0.42), c2 = vec3(0.42, 0.7, 0.56), c3 = vec3(0.58, 0.48, 0.78), c4 = vec3(0.42, 0.6, 0.8), c5 = vec3(0.76, 0.5, 0.72);
   float k = h * 6.0;
   vec3 c = mix(c0, c1, smoothstep(0.0, 1.0, k));
   c = mix(c, c2, smoothstep(1.0, 2.0, k)); c = mix(c, c3, smoothstep(2.0, 3.0, k));

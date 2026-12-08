@@ -146,7 +146,7 @@ export class Dreamscape {
       marble: std({ color: 0xfbf7f0, roughness: 0.35 }),
       blossom: std({ color: 0xffb8d6, roughness: 0.8, emissive: 0x401020, emissiveIntensity: 0.4 }),
       bark: std({ color: 0x8a6a70, roughness: 0.9 }),
-      stem: std({ color: 0xf2eadc, roughness: 0.7 }),
+      stem: std({ color: 0xcfc2b2, roughness: 0.75 }),
       cap: this._capMat(),
       gill: dvOnly(new THREE.MeshBasicMaterial({ color: 0xbff8ff })),
     };
