@@ -160,7 +160,7 @@ static NimBLECharacteristic* g_tx = nullptr;
 static QueueHandle_t g_q = nullptr;
 static volatile bool g_conn = false;
 static volatile uint16_t g_mtu = 23;
-static char g_rxLine[LINE_MAX];
+static char g_rxLine[kLineMax];
 static size_t g_rxLen = 0;
 
 static void feed(const uint8_t* d, size_t n) {
@@ -174,7 +174,7 @@ static void feed(const uint8_t* d, size_t n) {
         xQueueSend(g_q, &l, 0);
       }
       g_rxLen = 0;
-    } else if (g_rxLen < LINE_MAX - 1) {
+    } else if (g_rxLen < kLineMax - 1) {
       g_rxLine[g_rxLen++] = c;
     }
   }
@@ -225,7 +225,6 @@ void begin(const char* name, QueueHandle_t q) {
   NimBLECharacteristic* rx = svc->createCharacteristic(NUS_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
   rx->setCallbacks(&g_rxCb);
   g_tx = svc->createCharacteristic(NUS_TX, NIMBLE_PROPERTY::NOTIFY);
-  svc->start();
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   NimBLEAdvertisementData advData;
   advData.setFlags(0x06);  // LE General Discoverable + BR/EDR nesuportat

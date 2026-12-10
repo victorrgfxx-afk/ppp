@@ -40,7 +40,7 @@ class Out : public IOut {
 static Out g_out;
 static Diag* g_diag = nullptr;
 
-static char g_serLine[ble::LINE_MAX];
+static char g_serLine[ble::kLineMax];
 static size_t g_serLen = 0;
 
 static void pollSerial() {

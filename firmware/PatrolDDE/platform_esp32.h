@@ -80,9 +80,9 @@ class EspAdc : public IAdc {
 
 // Bluetooth LE: serviciu Nordic UART (NUS). Aplicatia web scrie comenzi pe RX si primeste linii JSON pe TX.
 namespace ble {
-static const size_t LINE_MAX = 640;
+static const size_t kLineMax = 640;
 struct Line {
-  char s[LINE_MAX];
+  char s[kLineMax];
 };
 void begin(const char* name, QueueHandle_t q);
 bool connected();
