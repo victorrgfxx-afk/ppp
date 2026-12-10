@@ -1,0 +1,6 @@
+# Patrol DDE: fisiere generate
+tests/host/test_host
+firmware/PatrolDDE/build/
+build/
+_site/
+node_modules/
