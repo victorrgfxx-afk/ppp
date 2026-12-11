@@ -1263,8 +1263,8 @@ export class Car3D {
       out[b + 6] = a;
       out[b + 7] = size;
     };
-    const smoke = this.dark ? [0.34, 0.35, 0.38] : [0.8, 0.81, 0.83];
-    const smoke2 = this.dark ? [0.26, 0.27, 0.3] : [0.68, 0.69, 0.72];
+    const smoke = this.dark ? [0.34, 0.35, 0.38] : [0.66, 0.67, 0.7];
+    const smoke2 = this.dark ? [0.26, 0.27, 0.3] : [0.55, 0.56, 0.59];
     // ordinea conteaza (fara amestec): fum, contur, flacari de la vechi la noi, scantei
     for (let i = 0; i < fx.n; i++) {
       const o = i * STRIDE;
