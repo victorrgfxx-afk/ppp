@@ -20,7 +20,7 @@
 
 // ---------------- CAN optional (SN65HVD230 / TJA1051T-3) ----------------
 // Doar daca DDE-ul nu raspunde pe K-line (ex. DDE5 provenit de pe E60). Implicit dezactivat
-// (se activeaza din aplicatie: Setari -> Legatura -> CAN).
+// (se activeaza din aplicatie: Laborator -> CAN).
 #ifndef CAN_TX_PIN
 #define CAN_TX_PIN 26     // -> transceiver CTX / TXD
 #endif

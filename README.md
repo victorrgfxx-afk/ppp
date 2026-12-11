@@ -1,3 +1,5 @@
+> **Patrol DDE** — diagnoză BMW DDE5 (EDC16C31) pe Nissan Patrol cu ESP32 + L9637D și aplicație web: vezi [PATROL-DDE.md](PATROL-DDE.md).
+
 # Chaos Harvester + On‑Vercel Agent
 
 All‑in‑one repo: serverless harvester + watchdog agent + daily digest.

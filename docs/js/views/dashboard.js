@@ -1,4 +1,4 @@
-import { Blob } from '../blob.js';
+import { Car3D } from '../car3d.js';
 import { Bars, Donut, LineChart, Ring, bucket } from '../charts.js';
 import { icon } from '../icons.js';
 import { srcLabel } from '../metrics.js';
@@ -59,7 +59,7 @@ export default {
     root.innerHTML = `<div class="grid">
       <article class="card hero s8">
         <div class="hero-stage" data-k="stage">
-          <div class="hero-shadow"></div>
+          <div class="hero-hint" data-k="hint" hidden>Trage ca să rotești · ține apăsat pentru turație</div>
           <div class="hero-tag"><span class="chip"><i data-k="dot"></i><span data-k="sttxt">Deconectat</span></span><span class="chip" data-k="srcchip" hidden></span></div>
         </div>
         <div class="hero-bar">
@@ -119,9 +119,16 @@ export default {
     </div>`;
 
     const r = refs(root);
-    const blob = new Blob(r.stage);
-    blob.setDark(ctx.isDark());
-    const offTheme = model.on('theme', (t) => blob.setDark(t === 'dark'));
+    const car = new Car3D(r.stage);
+    car.setDark(ctx.isDark());
+    const offTheme = model.on('theme', (t) => car.setDark(t === 'dark'));
+    if (car.ok && !localStorage.getItem('pdde.carHint')) {
+      r.hint.hidden = false;
+      car.onInteract = () => {
+        r.hint.classList.add('off');
+        localStorage.setItem('pdde.carHint', '1');
+      };
+    }
     const ring = new Ring(r.ring, { size: 38, stroke: 3.5 });
     const line = new LineChart(r.line, { w: 340, h: 128, labels: ['-60 s', '-45', '-30', '-15', 'acum'], dots: 6 });
     const donut = new Donut(r.donut, { size: 150, stroke: 14 });
@@ -175,7 +182,7 @@ export default {
       ring.set(ratio ?? 0);
       r.ringtxt.textContent = ratio !== null ? `${Math.round(ratio * 100)}` : '—';
       r.bptxt.textContent = `Turbo ${fmt(bav, 2)} / ${fmt(bsv, 2)} bar${rel ? ' rel.' : ''}`;
-      blob.setEnergy(Math.max(((mval(model, 'rpm').v || 0) - 700) / 3500, (mval(model, 'pedal').v || 0) / 100));
+      car.setDrive({ pedal: mval(model, 'pedal').v, rpm: mval(model, 'rpm').v, speed: mval(model, 'speed').v });
 
       // puls
       setVal(r.rpm, model, 'rpm');
@@ -269,7 +276,7 @@ export default {
     return {
       update,
       destroy() {
-        blob.destroy();
+        car.destroy();
         offTheme();
       },
     };

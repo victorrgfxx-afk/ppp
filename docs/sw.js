@@ -16,7 +16,7 @@ const FILES = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'js/app.js',
-  'js/blob.js',
+  'js/car3d.js',
   'js/bmw.js',
   'js/calib.js',
   'js/charts.js',
