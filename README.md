@@ -1,4 +1,6 @@
 > **Patrol DDE** — diagnoză BMW DDE5 (EDC16C31) pe Nissan Patrol cu ESP32 + L9637D și aplicație web: vezi [PATROL-DDE.md](PATROL-DDE.md).
+>
+> **Piaggio MIU** — diagnoză Magneti Marelli MIU (scutere Piaggio / Vespa) cu ESP32 + L9637D și aplicație web: vezi [PIAGGIO-MIU.md](PIAGGIO-MIU.md).
 
 # Chaos Harvester + On‑Vercel Agent
 

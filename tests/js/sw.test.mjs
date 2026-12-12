@@ -10,7 +10,10 @@ const DOCS = fileURLToPath(new URL('../../docs/', import.meta.url));
 function walk(dir, out = []) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
-    if (statSync(p).isDirectory()) walk(p, out);
+    if (statSync(p).isDirectory()) {
+      if (relative(DOCS, p) === 'miu') continue; // aplicatia Piaggio MIU: verificata de tests/js-miu
+      walk(p, out);
+    }
     else out.push(relative(DOCS, p).split('\\').join('/'));
   }
   return out;

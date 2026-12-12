@@ -4,3 +4,7 @@ firmware/PatrolDDE/build/
 build/
 _site/
 node_modules/
+# Piaggio MIU: fisiere generate
+tests/host-miu/test_host
+build-miu/
+fw-miu/

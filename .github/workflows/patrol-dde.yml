@@ -1,6 +1,7 @@
-# Patrol DDE: teste, nucleul demo (WebAssembly), compilarea firmware-ului ESP32 si publicarea
-# aplicatiei pe GitHub Pages (doar de pe ramura main).
-name: Patrol DDE
+# Patrol DDE si Piaggio MIU: teste, nucleele demo (WebAssembly), compilarea firmware-urilor ESP32 si
+# publicarea celor doua aplicatii pe acelasi site GitHub Pages (Patrol la radacina, Piaggio MIU in /miu/),
+# doar de pe ramura main. Un singur job de publicare, pentru ca Pages inlocuieste tot site-ul la fiecare deploy.
+name: Patrol DDE + Piaggio MIU
 
 on:
   push:
@@ -51,6 +52,17 @@ jobs:
           name: demo-wasm
           path: docs/wasm/patrol_dde.wasm
           if-no-files-found: error
+      - name: Piaggio MIU - teste firmware pe PC (K-line/KWP2000, Diag, simulator MIU)
+        run: make -C tests/host-miu run
+      - name: Piaggio MIU - nucleul demo (firmware -> WebAssembly)
+        run: bash tools/wasm/build-miu.sh
+      - name: Piaggio MIU - teste aplicatie (profiluri, invatare, service worker, demo cap-coada)
+        run: node --test "tests/js-miu/*.test.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-wasm-miu
+          path: docs/miu/wasm/piaggio_miu.wasm
+          if-no-files-found: error
 
   firmware:
     name: Firmware ESP32 (arduino-cli)
@@ -95,6 +107,31 @@ jobs:
             build/PatrolDDE.ino.bootloader.bin
             build/PatrolDDE.ino.partitions.bin
           if-no-files-found: error
+      - name: Piaggio MIU - compilare (ESP32 Dev Module)
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default \
+            --output-dir build-miu firmware/PiaggioMIU
+          ls -la build-miu
+      - name: Piaggio MIU - imagine unica pentru instalarea din browser (offset 0)
+        run: |
+          BOOT_APP0=$(ls ~/.arduino15/packages/esp32/hardware/esp32/*/tools/partitions/boot_app0.bin | head -1)
+          python -m esptool --chip esp32 merge_bin -o build-miu/PiaggioMIU.merged.bin \
+            --flash_mode keep --flash_freq keep --flash_size keep \
+            0x1000 build-miu/PiaggioMIU.ino.bootloader.bin \
+            0x8000 build-miu/PiaggioMIU.ino.partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 build-miu/PiaggioMIU.ino.bin
+          ls -la build-miu/PiaggioMIU.merged.bin
+          sha256sum build-miu/PiaggioMIU.merged.bin build-miu/PiaggioMIU.ino.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp32-miu
+          path: |
+            build-miu/PiaggioMIU.merged.bin
+            build-miu/PiaggioMIU.ino.bin
+            build-miu/PiaggioMIU.ino.bootloader.bin
+            build-miu/PiaggioMIU.ino.partitions.bin
+          if-no-files-found: error
 
   pages:
     name: Publicare aplicatie (GitHub Pages)
@@ -118,22 +155,34 @@ jobs:
         with:
           name: firmware-esp32
           path: fw
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-wasm-miu
+          path: docs/miu/wasm
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware-esp32-miu
+          path: fw-miu
       - name: Asamblare site
         run: |
           mkdir -p _site
           cp -r docs/. _site/
           cp fw/PatrolDDE.merged.bin _site/firmware/
+          cp fw-miu/PiaggioMIU.merged.bin _site/miu/firmware/
           VER=$(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' firmware/PatrolDDE/config.h)
-          sed -i "s/__BUILD__/${GITHUB_SHA::8}/" _site/sw.js
-          python3 - "$VER" <<'EOF'
+          VER_MIU=$(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' firmware/PiaggioMIU/config.h)
+          sed -i "s/__BUILD__/${GITHUB_SHA::8}/" _site/sw.js _site/miu/sw.js
+          if grep -l __BUILD__ _site/sw.js _site/miu/sw.js; then echo "__BUILD__ neinlocuit"; exit 1; fi
+          python3 - "$VER" "$VER_MIU" <<'EOF'
           import json, sys, datetime
-          p = '_site/firmware/manifest.json'
-          m = json.load(open(p))
-          m['version'] = sys.argv[1]
-          m['built'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
-          json.dump(m, open(p, 'w'), indent=2)
+          today = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
+          for p, ver in (('_site/firmware/manifest.json', sys.argv[1]), ('_site/miu/firmware/manifest.json', sys.argv[2])):
+              m = json.load(open(p))
+              m['version'] = ver
+              m['built'] = today
+              json.dump(m, open(p, 'w'), indent=2)
           EOF
-          cat _site/firmware/manifest.json
+          cat _site/firmware/manifest.json _site/miu/firmware/manifest.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

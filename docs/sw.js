@@ -77,6 +77,7 @@ self.addEventListener('fetch', (e) => {
   if (!url.pathname.startsWith(scope.pathname)) return;
   const rel = url.pathname.slice(scope.pathname.length);
   if (rel.startsWith('firmware/')) return; // firmware-ul: mereu proaspat, de pe server
+  if (rel.startsWith('miu/')) return; // aplicatia Piaggio MIU (/miu/) are propriul service worker
 
   if (req.mode === 'navigate') {
     e.respondWith(
