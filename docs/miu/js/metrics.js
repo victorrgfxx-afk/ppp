@@ -3,7 +3,7 @@
 //   o    = PID OBD mod 01 (doar daca ECU-ul raspunde la OBD; k = factor de conversie)
 //   calc = calculata din alte marimi
 //   adc  = senzor propriu pe intrarea analogica a ESP32 (ex. NTC pentru uleiul motorului)
-// Un MIU e un calculator alpha-N (sarcina din unghiul clapetei si turatie): nu are turbo si nici
+// Un MIU calculeaza benzina din pozitia clapetei si turatie (plus presiunea din admisie, unde exista senzor): nu are turbo si nici
 // debitmetru (MAF); marimile echivalente utile sunt clapeta, timpul de injectie si sonda lambda.
 
 export const METRICS = {

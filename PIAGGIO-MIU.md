@@ -8,15 +8,16 @@ Bluetooth LE sau prin cablu USB.
 
 ## Pe scurt, cinstit
 
-- MIU e calculatorul unui motor **atmosferic**. **Nu are turbo și nu are debitmetru (MAF)**: benzina o dozează
-  după poziția clapetei și turație (alpha-N), cu corecții de temperatură și de la sonda lambda.
+- MIU e calculatorul unui motor **atmosferic**. **Nu are turbo și nu are debitmetru (MAF)**: benzina o calculează
+  din poziția clapetei și turație (plus presiunea din admisie, la versiunile care au senzor), cu corecții de
+  temperatură și de la sonda lambda.
   Aplicația îți arată echivalentele reale (tabelul de mai jos), nu valori inventate.
 - Formatul datelor live ale MIU (răspunsurile `21 xx`) **nu e publicat** de Piaggio sau de Marelli.
   De aceea aplicația le **descoperă** singură la prima conectare, iar un **asistent de învățare** îți arată în
   câteva minute ce octet e clapeta, turația, bateria și temperaturile. Profilul rezultat se salvează și
   se poate exporta.
-- Erorile (citire și ștergere) folosesc serviciile standard KWP2000 și merg fără nicio învățare.
-- Interfața acoperă MIU pe **linia K** (MIU, MIU G2, MIU G3). **MIU G4** (de ex. Beverly 400 HPE) comunică pe
+- Erorile (citire și ștergere) folosesc serviciile standard KWP2000, cu variante de rezervă, deci nu au nevoie de învățare.
+- Interfața e făcută pentru MIU-urile pe **linia K** (MIU, MIU G2, MIU G3). **MIU G4** (de ex. Beverly 400 HPE) comunică pe
   **CAN**, deci nu e acoperit.
 
 ## Ce face

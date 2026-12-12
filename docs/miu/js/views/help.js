@@ -121,7 +121,7 @@ export default {
       </article>
       <article class="card s6"><div class="card-t">Ce date dă MIU și ce nu</div>
         <div class="prose">
-          <p>MIU e calculatorul unui motor <b>atmosferic</b>: nu are turbo și nu are debitmetru (MAF). Benzina o dozează după poziția clapetei și turație (alpha-N), cu corecții de temperatură și de la sonda lambda. Echivalentele reale pe care le vezi aici:</p>
+          <p>MIU e calculatorul unui motor <b>atmosferic</b>: nu are turbo și nu are debitmetru (MAF). Benzina o calculează din poziția clapetei și turație (plus presiunea din admisie, la versiunile care au senzor), cu corecții de temperatură și de la sonda lambda. Echivalentele reale pe care le vezi aici:</p>
           <ul>
             <li><b>Turbo „actual vs specificat”</b>: nu există. Perechea reală „actual vs țintă” la MIU e <b>ralantiul</b>: turația reală față de cea cerută de ECU, plus pasul motorului de ralanti și corecția lambda.</li>
             <li><b>Debitmetru</b>: în locul lui, <b>timpul de injecție</b> (ms) și <b>factorul de umplere</b> al injectorului (%), adică exact cât combustibil comandă MIU.</li>

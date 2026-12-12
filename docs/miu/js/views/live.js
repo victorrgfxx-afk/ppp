@@ -66,7 +66,7 @@ export default {
       })
       .join('');
     root.innerHTML = `<div class="grid">
-      <article class="card s12"><div class="note">${icon('help', 16)}<div>Un MIU de scuter e un calculator <b>alpha-N</b>: calculează sarcina din <b>unghiul clapetei și turație</b>. Nu are turbo și nici debitmetru (MAF); echivalentele utile sunt clapeta, timpul de injecție, umplerea injectorului și sonda lambda. Temperatura uleiului se măsoară cu un senzor NTC propriu pe ESP32 (vezi Ajutor).</div></div></article>
+      <article class="card s12"><div class="note">${icon('help', 16)}<div>Un MIU de scuter calculează benzina din <b>poziția clapetei și turație</b> (plus presiunea din admisie, la versiunile care au senzor). Nu are turbo și nici debitmetru (MAF); echivalentele utile sunt clapeta, timpul de injecție, umplerea injectorului și sonda lambda. Temperatura uleiului se măsoară cu un senzor NTC propriu pe ESP32 (vezi Ajutor).</div></div></article>
       ${groups}
       <article class="card s12"><div class="card-h"><span class="card-t">Răspunsuri MIU (21 xx) — brute</span><span class="card-sub" data-lsum></span></div>
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th class="r">Octeți</th><th>Date (hex)</th><th class="r">Câmpuri</th><th>Stare</th><th></th></tr></thead><tbody data-ltab></tbody></table></div>
