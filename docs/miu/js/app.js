@@ -141,14 +141,15 @@ function onLinkState(L, s, info) {
   chrome();
 }
 
-async function disconnect(silent = false) {
+// foreign: alta interfata decat PiaggioMIU (nu-i trimitem nici DISCONNECT)
+async function disconnect(silent = false, foreign = false) {
   const L = ctx.link;
   session.reset();
   session.pollWanted = false;
   ctx.wizard.cancel();
   if (!L) return;
   try {
-    if (L.state === 'open') await L.send('DISCONNECT').catch(() => {});
+    if (L.state === 'open' && !foreign) await L.send('DISCONNECT').catch(() => {});
     await L.close();
   } catch {
     /* */
@@ -170,6 +171,10 @@ model.on('msg', (m) => {
   dirty = true;
 });
 session.on('notice', (kind, text) => toast(text, kind === 'ok' ? '' : kind, 8000));
+session.on('wrongdev', (dev) => {
+  toast(`„${dev}” nu e o interfață Piaggio MIU. M-am deconectat fără să-i trimit vreo comandă: alege „PiaggioMIU” din listă.`, 'bad', 10000);
+  disconnect(true, true);
+});
 session.on('profile', () => (dirty = true));
 model.on('state', () => (dirty = true));
 

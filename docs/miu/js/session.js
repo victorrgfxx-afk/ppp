@@ -5,6 +5,10 @@ import { autoProfile, findProfile } from './profiles.js';
 import { planPoll } from './planner.js';
 import { Emitter } from './util.js';
 
+// Interfata asteptata: numele ei (si al dispozitivului Bluetooth) incepe cu PiaggioMIU. Alte interfete ESP32
+// cu Nordic UART (de ex. pentru alt vehicul) apar si ele in lista Bluetooth: lor nu le trimitem comenzi MIU.
+export const DEVICE_PREFIX = 'PiaggioMIU';
+
 export class Session extends Emitter {
   constructor({ model, profiles, settings, send, save = () => {}, schedule = (fn, ms) => setTimeout(fn, ms), cancel = (h) => clearTimeout(h) }) {
     super();
@@ -31,6 +35,7 @@ export class Session extends Emitter {
     this.identDone = false;
     this.dtcAuto = false;
     this.demo = false;
+    this.wrongDev = null; // numele altei interfete, daca s-a conectat una gresita
     this._clearTimers();
   }
 
@@ -42,6 +47,7 @@ export class Session extends Emitter {
   }
 
   send(cmd) {
+    if (this.wrongDev && cmd !== 'HELLO') return Promise.reject(new Error(`Interfața conectată e „${this.wrongDev}”, nu ${DEVICE_PREFIX}.`));
     this.model.emit('tx', cmd);
     return Promise.resolve(this._send(cmd));
   }
@@ -53,6 +59,7 @@ export class Session extends Emitter {
   hello(demo) {
     this.demo = !!demo;
     this.greeted = false;
+    this.wrongDev = null;
     return this.send('HELLO');
   }
 
@@ -176,9 +183,23 @@ export class Session extends Emitter {
 
   // ------------------------------------------------------------------ mesaje de la interfata
   _onMsg(m) {
+    if (m.t === 'hello') return this._onHello(m);
+    if (this.wrongDev) return; // alta interfata: nu reactionam la mesajele ei
     if (m.t === 'st') this._onState(m);
     else if (m.t === 'infod') this._onIdent();
     else if (m.t === 'scand' && this.phase === 'discover') this._afterDiscover(m);
+  }
+
+  _onHello(m) {
+    const dev = typeof m.dev === 'string' ? m.dev : '';
+    if (!dev || dev.startsWith(DEVICE_PREFIX)) {
+      this.wrongDev = null;
+      return;
+    }
+    this.wrongDev = dev;
+    this.pollWanted = false;
+    this._clearTimers();
+    this.emit('wrongdev', dev);
   }
 
   _onIdent() {

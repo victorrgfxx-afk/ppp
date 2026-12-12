@@ -10,6 +10,7 @@ import { battCandidates, contrast, niceness, rpmCandidates, tempCandidates, tpsC
 import { METRICS, fieldTargets, sourceIndex } from '../../docs/miu/js/metrics.js';
 import { memStorage } from './harness.mjs';
 import { ProfileStore } from '../../docs/miu/js/store.js';
+import { DEVICE_PREFIX, Session } from '../../docs/miu/js/session.js';
 
 test('campuri: big/little endian, cu semn, biti, raspuns prea scurt', () => {
   const b = [0x12, 0x34, 0xff, 0x80, 0x05];
@@ -208,4 +209,35 @@ test('invatare: temperaturi la pornirea la rece (codare +40)', () => {
   assert.equal(r.iat[0].f.off, 1); // senzorul care se misca bate constanta care "arata" 16 C
   assert.ok(r.iat.some((c) => c.f.off === 2));
   assert.ok(!r.eng.some((c) => c.f.off === 3)); // contorul porneste de la 0, nu de la temperatura mediului
+});
+
+test('interfata gresita (alt dispozitiv cu Nordic UART): nicio comanda MIU, cerere de deconectare', async () => {
+  assert.equal(DEVICE_PREFIX, 'PiaggioMIU');
+  const model = new Model({ settings: {} });
+  const sent = [];
+  const settings = { autoPoll: true, autoDtc: true, autoScan: true };
+  const s = new Session({ model, profiles: new ProfileStore(memStorage()), settings, send: (c) => sent.push(c), schedule: () => 0, cancel: () => {} });
+  const wrong = [];
+  s.on('wrongdev', (d) => wrong.push(d));
+  // de ex. interfata Patrol DDE (alt firmware, alt vehicul): raspunde la HELLO cu alt nume
+  s.hello(false);
+  model.handle('{"t":"hello","fw":"1.4.0","dev":"PatrolDDE","proto":1,"demo":false}');
+  model.handle('{"t":"st","s":"idle","link":""}');
+  model.handle('{"t":"st","s":"connected","link":"K"}');
+  assert.deepEqual(wrong, ['PatrolDDE']);
+  assert.deepEqual(sent, ['HELLO'], 'fara CONNECT / INFO / DTC catre alta interfata');
+  for (const c of ['CLEAR', 'DTC', 'POLL L=01', 'RAW! 14 FF 00']) await assert.rejects(s.send(c), /PatrolDDE/);
+  assert.deepEqual(sent, ['HELLO']);
+  // interfata corecta (si cu sufix in nume): fluxul normal, CONNECT dupa prima stare
+  s.reset();
+  sent.length = 0;
+  for (const dev of ['PiaggioMIU', 'PiaggioMIU-2']) {
+    s.reset();
+    sent.length = 0;
+    s.hello(false);
+    model.handle(`{"t":"hello","fw":"1.0.0","dev":"${dev}","proto":1}`);
+    model.handle('{"t":"st","s":"idle","link":""}');
+    assert.deepEqual(sent, ['HELLO', 'CONNECT A'], dev);
+  }
+  assert.deepEqual(wrong, ['PatrolDDE']);
 });
