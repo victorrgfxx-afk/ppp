@@ -4,6 +4,7 @@ import { heightToNormalCanvas } from '../textures.js';
 import { valueNoise2 } from './trees.js';
 import { SNOW } from '../rain.js';
 import { SEASON } from '../season.js';
+import { DW, DW_MASK_GLSL, DW_MASK_KEYS } from '../darkworld/state.js';
 
 // Canopy shell: beyond the ring of individual trees the forests are a lumpy roof of crowns at the stand's
 // height (from the same age noise as the trees), coloured by Sentinel-2 and dropping to the ground at the
@@ -61,11 +62,12 @@ export function buildCanopy(scene, gt, Q) {
   const uni = { uOrtho: { value: gt.orthoW }, uExt: { value: E }, uFade: { value: Q.imp * 0.72 }, uFadeLen: { value: Q.imp * 0.26 }, uWinter: { value: 0 }, uCanSnow: SNOW.uSnow, uAutumn: SEASON.uAutumn };   // (uSnow itself is declared by rain.js)
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
+    for (const k of DW_MASK_KEYS) sh.uniforms[k] = DW.uniforms[k];
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCanW;\nattribute float aNeedle;\nvarying float vNeedle;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvCanW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNeedle = aNeedle;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCanW;\nvarying float vNeedle;\nuniform sampler2D uOrtho;\nuniform float uExt, uFade, uFadeLen, uWinter, uCanSnow, uAutumn;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCanW;\nvarying float vNeedle;\nuniform sampler2D uOrtho;\nuniform float uExt, uFade, uFadeLen, uWinter, uCanSnow, uAutumn;\n' + DW_MASK_GLSL)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   { float dd = distance(vCanW.xz, cameraPosition.xz);
     float hh = fract(sin(dot(floor(vCanW.xz * 0.3), vec2(12.9898, 78.233))) * 43758.5453);
@@ -92,9 +94,30 @@ export function buildCanopy(scene, gt, Q) {
     vec3 aut = mix(mix(orth, mix(orth, full, 0.25), smoothstep(0.25, 0.55, s)), full, smoothstep(0.55, 0.9, s));
     orth = mix(orth, aut, gr * (1.0 - vNeedle));
   }
-  diffuseColor.rgb *= orth * (0.5 + 0.85 * crown) * 1.08;`);
+  diffuseColor.rgb *= orth * (0.5 + 0.85 * crown) * 1.08;
+  // (V135b) in the dream world the far forests blossom as the trees they stand for do (trees.js: the same colours in the
+  // same shares), a colour a crown (~8 m, cells round scattered points); where a crown is less than a pixel, their mean
+  vec2 cg = vCanW.xz / 8.0;
+  float cpx = fwidth(cg.x) + fwidth(cg.y);
+  vec3 bD = vCanW - cameraPosition; float bL = length(bD);
+  float bv = dwDream(cameraPosition, bD / max(bL, 1e-4), bL);
+  if (bv > 0.0) {
+    vec2 ci = floor(cg), cf = cg - ci;
+    float bd = 9.0, bh = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 co = vec2(float(i), float(j));
+      float h = fract(sin(dot(ci + co, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 cr = co + vec2(h, fract(h * 17.31)) - cf;
+      float d = dot(cr, cr);
+      if (d < bd) { bd = d; bh = fract(h * 91.7); }
+    }
+    vec3 bc = bh < 0.4 ? vec3(1.0, 0.7, 0.84) : bh < 0.7 ? vec3(1.0, 0.96, 0.92) : bh < 0.9 ? vec3(1.0, 0.84, 0.42) : vec3(0.82, 0.7, 1.0);
+    bc = mix(bc, vec3(0.982, 0.806, 0.796), smoothstep(0.35, 1.2, cpx));
+    float bl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    diffuseColor.rgb = mix(diffuseColor.rgb, bc * clamp(0.24 + 1.6 * bl, 0.22, 0.78), bv * 0.92);
+  }`);
   };
-  mat.customProgramCacheKey = () => 'geoCanopy';
+  mat.customProgramCacheKey = () => 'geoCanopy2';
   const CH = 100, nc = (n - 1) / CH, meshes = [];
   for (let cj = 0; cj < nc; cj++) for (let ci = 0; ci < nc; ci++) {
     const pos = [], uv = [], ndv = [], idx = [], vid = new Map();
