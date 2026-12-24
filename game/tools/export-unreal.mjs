@@ -75,7 +75,7 @@ const port = server.address().port;
 // the browser: CHROME=<path> wins; else Edge on Windows, Chrome elsewhere, else the Playwright Chromium of the tests
 // 2D canvases on the CPU: reading the generated textures back is then fast (WebGL keeps the GPU)
 const launch = { headless, args: ['--ignore-gpu-blocklist', '--enable-webgl', '--disable-accelerated-2d-canvas', '--js-flags=--max-old-space-size=8192'] };
-const pw = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const pw = '/opt/pw-browsers/chromium';
 const browserOpt = opt('browser', null);
 if (process.env.CHROME) launch.executablePath = process.env.CHROME;
 else if (browserOpt && browserOpt !== true) launch.channel = browserOpt;

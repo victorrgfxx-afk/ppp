@@ -28,14 +28,15 @@ Strada, casa și curtea din cele 21 de fotografii, reconstruite 3D și jucabile 
 
 ## Pornire
 
-Nu are nevoie de build. Orice server static merge:
+Nu are nevoie de build și nu descarcă nimic la rulare.
 
-```bash
-cd game
-python3 -m http.server 8765      # sau: npx serve .
-```
+* **Windows:** dublu-click pe `PORNESTE-JOCUL.bat`. Nu trebuie instalat nimic: serverul local e un script PowerShell (`tools/server.ps1`), care merge cu versiunea din orice Windows 10 sau 11 și nu cere drepturi de administrator.
+* **Mac:** dublu-click pe `porneste-jocul.command`. **Linux:** `./porneste-jocul.command`. Folosesc `tools/server.py` (Python 3).
+* **Din terminal:** `python3 tools/server.py`, apoi deschide `http://127.0.0.1:8765/` → **Joacă**. (Direct din `file://` nu merge — browserele blochează modulele ES.)
 
-Deschide `http://localhost:8765` → **Joacă**. (Direct din `file://` nu merge — browserele blochează modulele ES.)
+Serverul răspunde doar calculatorului tău și nu lasă browserul să țină fișiere vechi: ce modifici în `src/` se vede la reîncărcarea paginii. Ghidul scurt al proiectului, pentru cine continuă (și pentru Claude Code), e `CLAUDE.md`.
+
+Local nu merg asistentul AI, vocea și dictarea din laptopul buncărului și nici multiplayerul prin internet: acestea folosesc claude.ai. Multiplayerul merge local între două file ale aceluiași browser.
 
 ## Control
 
@@ -3058,21 +3059,26 @@ src/geo/anexe.js      magaziile din spatele caselor, pomii și tufele din curți
 geo/ml_footprints.py  amprentele din placa Microsoft: mutate pe OSM, alese, descompuse în dreptunghiuri de acoperiș
 tools/extract_textures.py   extrage și rectifică texturile din reference/*.jpg
 tools/smoke-test.mjs        test automat în Chromium headless (capturi din cele 5 puncte)
+tools/play.mjs              jocul condus de un script, cadru cu cadru; rulat direct, verifică cele trei lumi
+tools/browser.mjs           alege browserul pentru teste pe orice calculator (CHROME=<cale>, PORT=<port>)
+tools/server.ps1, server.py serverul local (PORNESTE-JOCUL.bat, porneste-jocul.command)
+CLAUDE.md                   ghidul scurt al proiectului
 ```
 
 ## Test automat
 
 ```bash
-npm i -D playwright-core
-python3 -m http.server 8765 &
+npm install
+python3 tools/server.py --no-browser &      # pe Windows: PORNESTE-JOCUL.bat, într-o altă fereastră
 node tools/smoke-test.mjs shots high
+node tools/play.mjs shots                   # cele trei lumi: prin fiecare portal, mergând, dus și întors
 ```
 
 Încarcă jocul, verifică erorile din consolă, face capturi din cele 10 unghiuri ale pozelor și conduce BMW‑ul câțiva metri.
 
 ```bash
 node tools/cars-test.mjs                                    # PORT=8765 implicit; CHROME=calea către un Chromium
-eslint --no-config-lookup -c tools/eslint.config.mjs src
+npm run lint
 ```
 
 * `cars-test.mjs` (V94.1) urcă în mașini ca un jucător: pe jos, la ușa șoferului, cu tasta F reală, în ambele camere (V), câteva cadre, un pic de accelerație, apoi coboară. Orice eroare aruncată de un cadru pică testul. (V95) Include și BMW-ul 320d (motor și cutie proprii); fiecare rulare pornește de unde a fost parcată mașina (320d stă la 56 cm de un stâlp: prima rulare îl împingea până la el, iar a doua nu mai avea loc să plece).

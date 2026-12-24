@@ -1,24 +1,24 @@
 // Every car body on its own, in true orthographic views at a known scale (tools/car-viewer.html), to compare with
 // photos of the real car:  node tools/car-shots.mjs OUTDIR car:view[:ppm] ...   (server on :8765, or PORT=...;
-// CHROME=path to a Chromium, else the installed Chrome). Writes OUTDIR/<car>_<view>.png and OUTDIR/frames.json -
+// the browser: tools/browser.mjs). Writes OUTDIR/<car>_<view>.png and OUTDIR/frames.json -
 // for each image where s = 0 (the nose), the axles and y = 0 (the ground) fall, in pixels.
 //   node tools/car-shots.mjs /tmp/cars bmw:side bmw:front bmw:rear bmw:top bmw:q34
 //   node tools/car-shots.mjs /tmp/cars all:side          (every model)
 import { chromium } from 'playwright-core';
+import { browser as browserOptions, url } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const port = process.env.PORT || 8765;
 const [out, ...jobs] = process.argv.slice(2);
 if (!out || !jobs.length) { console.log('node tools/car-shots.mjs OUTDIR car:view[:ppm] ...'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch(browserOptions());
 const page = await browser.newPage({ viewport: { width: 1400, height: 700 } });
 page.setDefaultTimeout(600000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto(`http://localhost:${port}/tools/car-viewer.html`);
+await page.goto(url('tools/car-viewer.html'));
 const keys = await page.evaluate(() => window.ready);
 const frames = fs.existsSync(path.join(out, 'frames.json')) ? JSON.parse(fs.readFileSync(path.join(out, 'frames.json'), 'utf8')) : {};
 const list = jobs.flatMap(j => { const [car, ...rest] = j.split(':'); return car === 'all' ? keys.map(k => [k, ...rest].join(':')) : [j]; });

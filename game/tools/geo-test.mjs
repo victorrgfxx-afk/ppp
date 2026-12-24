@@ -1,13 +1,13 @@
 // Headless test of the map-built world: load time, errors, stats and screenshots.
-//   python3 -m http.server 8765  (in game/)   then   node tools/geo-test.mjs [outDir] [quality]
+//   python3 tools/server.py --no-browser   (or PORNESTE-JOCUL.bat)   then   node tools/geo-test.mjs [outDir] [quality]
 import { chromium } from 'playwright-core';
+import { browser as browserOptions, url } from './browser.mjs';
 import fs from 'node:fs';
 
 const out = process.argv[2] || 'shots-geo';
 const quality = process.argv[3] || 'high';
 fs.mkdirSync(out, { recursive: true });
-const exe = process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+const browser = await chromium.launch(browserOptions());
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.setDefaultTimeout(300000);
 const errors = [], logs = [];
@@ -15,7 +15,7 @@ page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') 
 page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message));
 await page.addInitScript((q) => localStorage.setItem('strada.quality', JSON.stringify(q)), quality);
 const t0 = Date.now();
-await page.goto('http://localhost:8765/index.html');
+await page.goto(url());
 await page.waitForFunction(() => window.__game || document.getElementById('loader').classList.contains('err'), null, { timeout: 600000 });
 console.log('loaded in', ((Date.now() - t0) / 1000).toFixed(1), 's');
 for (const l of logs) if (l.startsWith('[geo]')) console.log(l);

@@ -1,18 +1,18 @@
-// Getting into the cars as a player does (V94.1):  node tools/cars-test.mjs   (server on :8765, or PORT=...; CHROME=path
-// to a Chromium, else the installed Chrome). On foot at the driver's door of several cars, the real F key, both cameras
+// Getting into the cars as a player does (V94.1):  node tools/cars-test.mjs   (server on :8765, or PORT=...; the browser:
+// tools/browser.mjs). On foot at the driver's door of several cars, the real F key, both cameras
 // (the real V key), a few frames in each, a push on W, out again with F. Any error a frame throws fails the test: in
 // V94 the interior camera threw on every frame (a name used before its declaration further down the same function) -
 // the first tests had only run the chase camera. (V95) Each run starts from where the car was parked: the 320d stands
 // 56 cm from a post, and the first run's push on W took it there.
 import { chromium } from 'playwright-core';
-const port = process.env.PORT || 8765;
-const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+import { browser as browserOptions, url } from './browser.mjs';
+const browser = await chromium.launch(browserOptions());
 const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
 page.setDefaultTimeout(900000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.addInitScript(() => { localStorage.setItem('strada.quality', JSON.stringify('low')); localStorage.setItem('strada.camMode', JSON.stringify('chase')); });
-await page.goto(`http://localhost:${port}/index.html`);
+await page.goto(url());
 await page.waitForFunction(() => window.__game || document.getElementById('loader').classList.contains('err'), null, { timeout: 900000, polling: 1000 });
 if (!(await page.evaluate(() => !!window.__game))) { console.log('the game did not load:', await page.textContent('#loadText'), errors.join('\n')); await browser.close(); process.exit(1); }
 const frames = async (n) => { for (let i = 0; i < n; i++) await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r()))); };

@@ -5,11 +5,14 @@
   "type": "module",
   "description": "Joc open-world first-person reconstruit din fotografii (Three.js, fara build).",
   "scripts": {
-    "start": "python3 -m http.server 8765",
+    "start": "python3 tools/server.py",
     "test": "node tools/smoke-test.mjs shots high",
+    "test:lumi": "node tools/play.mjs shots",
+    "lint": "eslint --no-config-lookup -c tools/eslint.config.mjs src",
     "textures": "python3 tools/extract_textures.py"
   },
   "devDependencies": {
+    "eslint": "^10.1.0",
     "playwright-core": "^1.63.0"
   }
 }
