@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GEO, heightAt } from './geo/data.js';
+import { GEO, heightAt, toGame } from './geo/data.js';
 
 // (V129) A loudspeaker on the pole by the road through the wood, where the user put the pin (45.112388 N, 25.689594 E),
 // ~3 km from home: a horn speaker high on the concrete pole, aimed at the road, and at hand height on the pole's road
@@ -9,14 +9,6 @@ import { GEO, heightAt } from './geo/data.js';
 // hills; the horn's throat gives no deep bass. The pole is the village pole nearest the pin (geo/props.js put it there:
 // off the road, its lamp arm over it); if none stands within 40 m, one of its own.
 const PIN = { lat: 45.112388, lon: 25.689594 };
-
-// the map's own projection (geo/build_geo.py ll_to_game): metres from the origin, turned by the street's bearing
-function toGame(lat, lon) {
-  const o = GEO.meta.origin, rad = Math.PI / 180, th = o.bearing * rad;
-  const KX = 111320 * Math.cos(o.lat * rad), KY = 111132.954 - 559.822 * Math.cos(2 * o.lat * rad);
-  const e = (lon - o.lon) * KX, n = (lat - o.lat) * KY, C = Math.cos(th), S = Math.sin(th);
-  return { x: -e * C + n * S, z: e * S + n * C + (o.zShift ?? 0) };
-}
 
 // the sign over the button: the words as large as fit beside the horn (wide fonts, e.g. a fallback, are shrunk to fit)
 function signTex() {

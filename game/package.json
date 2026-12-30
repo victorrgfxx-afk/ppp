@@ -7,7 +7,7 @@
   "scripts": {
     "start": "python3 tools/server.py",
     "test": "node tools/smoke-test.mjs shots high",
-    "test:lumi": "node tools/play.mjs shots",
+    "test:joc": "node tools/play.mjs shots",
     "lint": "eslint --no-config-lookup -c tools/eslint.config.mjs src",
     "textures": "python3 tools/extract_textures.py"
   },

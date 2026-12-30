@@ -67,6 +67,15 @@ export async function loadGeo(base) {
   return GEO;
 }
 
+// (V136) the map's own projection (geo/build_geo.py ll_to_game): GPS degrees to the game's metres from the origin,
+// turned by the street's bearing
+export function toGame(lat, lon) {
+  const o = GEO.meta.origin, rad = Math.PI / 180, th = o.bearing * rad;
+  const KX = 111320 * Math.cos(o.lat * rad), KY = 111132.954 - 559.822 * Math.cos(2 * o.lat * rad);
+  const e = (lon - o.lon) * KX, n = (lat - o.lat) * KY, C = Math.cos(th), S = Math.sin(th);
+  return { x: -e * C + n * S, z: e * S + n * C + (o.zShift ?? 0) };
+}
+
 // Height of the terrain mesh at (x, z): same triangulation as the rendered grid (diagonal b-c).
 // The near grid covers +-GEO.ext; beyond it the world grid (its edge values match the near grid's edge).
 export function heightAt(x, z) {
