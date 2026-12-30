@@ -284,7 +284,7 @@ export class Beast {
     });
     this.rest = this.bones.map(b => b.position.clone());
     this.group = new THREE.Group();
-    this.group.userData.ueSkip = 'wildlife';                       // (they come and go: not part of the Unreal export)
+    this.group.userData.ueSkip = 'wildlife';                       // (they come and go: not part of the export)
     this.mesh = new THREE.SkinnedMesh(sp.geo[0], young ? sp.coatYoung : sp.coat);
     this.mesh.add(this.bones[0]);
     this.bones[0].updateMatrixWorld(true);

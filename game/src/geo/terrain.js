@@ -138,7 +138,7 @@ uniform vec2 uHoleRot;`)
 `);
   };
   m.customProgramCacheKey = () => 'geoTerrain';
-  m.userData.ue = { kind: 'terrain', ortho, splat, ext };        // (the Unreal export rebuilds this shader)
+  m.userData.ue = { kind: 'terrain', ortho, splat, ext };        // (what the export reads: src/export/scene3d.js)
   m.userData.wet = 'ground';                                      // (muddy where the water runs off it: rain.js)
   return m;
 }
@@ -339,7 +339,7 @@ void main() {
 }`;
 function farMaterial(map) {
   const m = new THREE.ShaderMaterial({ uniforms: { ...FAR, uMap: { value: map } }, vertexShader: FAR_VERT, fragmentShader: FAR_FRAG, fog: false });
-  // (what the Unreal export reads: export/unreal.js)
+  // (what the export to Blender and Unreal reads: src/export/)
   Object.assign(m, { map, color: new THREE.Color(0xd8dccf), roughness: 1, metalness: 0 });
   return m;
 }
