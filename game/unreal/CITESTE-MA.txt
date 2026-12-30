@@ -1,0 +1,71 @@
+POIANA CÂMPINA PENTRU UNREAL ENGINE 5 (din jocul V137)
+
+CE ÎȚI TREBUIE
+  Unreal Engine 5.9, gratuit, din Epic Games Launcher: https://www.unrealengine.com/download. Merge și pe 5.4 - 5.8.
+  Epic recomandă 32 GB RAM și o placă video DirectX 12 cu cel puțin 8 GB. Cu 16 GB RAM, adu doar 1 km în jurul casei.
+  Loc pe disc: lasă liberi cam 20 GB (estimare). Dezarhivează într-un folder cu cale scurtă, de exemplu D:\Poiana.
+
+PORNIRE
+  1. Dublu-click pe PoianaCampina.uproject. Dacă nu ai 5.9, Windows te întreabă cu ce versiune îl deschizi.
+  2. Unreal își pregătește shaderele (prima dată durează), apoi întreabă dacă aduce harta:
+       NU       1 km în jurul casei, cu tot relieful și orizontul: 3.500 de obiecte, 61.800 de copaci. ÎNCEPE CU EA.
+       DA       toată harta, 16 x 16 km: 8.000 de obiecte, 376.500 de copaci.
+       ANULARE  mai târziu, din meniul „Poiana”.
+  3. Lasă-l să lucreze. Cancel îl oprește, iar data viitoare continuă de unde a rămas.
+  4. La „Gata” ești pe Strada Gării, în locul primei poze. Clic dreapta ținut + W A S D = zbori.
+
+MENIUL „POIANA” (sus, în bara de meniuri)
+  Adu toată harta / Adu doar 1 km / Adu harta și toți copacii (peste un milion, doar pe un PC puternic)
+  Deschide harta, Zi, Noapte (luna și cele 186 de felinare), Mers pe jos, Raport
+
+CUM E FĂCUT
+  - Fiecare casă, gard și mașină e obiect separat, cu nume, la locul și mărimea reale (1 unitate = 1 cm).
+    În Outliner stau pe foldere: Casa 123H, Case, Strada, Garduri si porti, Masini, Locuri, Buncar...
+  - Copacii, iarba și stâlpii: modul Foliage îi selectează, îi șterge și pictează alții.
+  - Mașinile au roțile și volanul separate, legate de caroserie, cu axa la locul lor.
+  - 89 de camere, în folderul „Camere”, stau unde s-au făcut pozele: clic dreapta pe una > Pilot.
+  - Culoarea, lucirea și textura se schimbă din materialele MI_..., fără așteptare. Toate pleacă din 12 materiale M_Poiana...
+
+CUM LUCREZI
+  - Direct în Unreal: alegi piesa, apoi modul Modeling.
+  - Din Blender: modifici obiectul în Poiana-Strada.blend (celălalt pachet), îl exporți cu File > Export > glTF 2.0, bifat
+    „Selected Objects”; în Unreal: File > Import Into Level. Vine la locul lui; pe cel vechi îl ștergi.
+  - Mers pe jos: o singură dată adaugi personajul Unreal din Content Browser > Add > Add Feature or Content Pack >
+    Blueprint > First Person, apoi alegi „Mers pe jos” din meniul „Poiana” și apeși Play. Dacă lista e goală, faci un
+    proiect nou First Person și muți de acolo folderul FirstPerson (clic dreapta pe el > Migrate).
+  - Relief de sculptat cu uneltele Landscape: Import from File, Sursa/teren/relief_1009.png, Location -252000, -252000,
+    12172, Scale 500, 500, 59 (5 x 5 km). Ascunzi obiectele din folderul „Teren”.
+
+CLAUDE ÎN UNREAL (îi ceri ceva, iar el modelează în editorul tău)
+  Pe 5.9, pluginurile sunt deja pornite în proiect. Mai ai de făcut, o singură dată:
+  1. Instalezi Node.js LTS (https://nodejs.org), apoi într-un terminal:
+       npm install -g @agentclientprotocol/claude-agent-acp
+       claude-agent-acp --cli auth login
+  2. Repornești Unreal. Edit > Editor Preferences > General > Unreal Assistant > External Agent: Claude Code, bifezi
+     „Use External Agent”, apoi Allow.
+  3. Window > Unreal Assistant: scrii ce vrei.
+  Pe 5.8, sau dacă preferi terminalul: deschizi proiectul, apoi pornești „claude” în folderul lui (.mcp.json e pregătit).
+  Pe 5.4 - 5.7 legătura aceasta nu există.
+  Bine de știut: legătura ascultă doar pe PC-ul tău, dar fără parolă, deci orice program de pe el o poate folosi. O oprești
+  din Editor Preferences > Agentic Workflows > Model Context Protocol > Auto Start Server.
+
+CE NU VINE DIN JOC
+  Mersul, condusul, vremea, sunetele și calculatorul din buncăr sunt cod JavaScript. Aici sunt formele, texturile, copacii,
+  luminile și camerele. Piesele mobile au axa la locul lor, dar nu sunt animate.
+
+CE S-A TESTAT
+  NEtestat într-un Unreal adevărat: mașina pe care l-am făcut nu are placă video. În schimb am verificat:
+  - fiecare funcție Unreal folosită, pe paginile oficiale Epic, pentru toate versiunile 5.4 - 5.9;
+  - importul întreg, într-un Unreal simulat după acele pagini, pe toate cele 6 versiuni și cu opriri la mijloc: fiecare
+    piesă ajunge la locul ei din joc, cu o abatere sub 1 mm;
+  - fișierele cu forme, cu validatorul oficial Khronos: 0 erori;
+  - strada, refăcută în Blender doar din datele acestui pachet: totul e la locul lui;
+  - drumul Blender -> Unreal, pe 106 obiecte: abatere sub 1 mm.
+  Nu știu încă: cât durează importul pe PC-ul tău, câte cadre pe secundă ai și cât de fidelă e lumina, mai ales noaptea.
+
+DACĂ CEVA NU MERGE
+  Arată-i lui Claude fișierele Saved/Poiana/jurnal.txt și Saved/Poiana/raport.txt: acolo scriu pasul și eroarea.
+
+DREPTURI
+  Harta: © contribuitorii OpenStreetMap (ODbL). Relieful (FABDEM) și culoarea solului (Sentinel-2 cloudless, EOX) sunt
+  CC BY-NC-SA 4.0: fără uz comercial, cu menționarea surselor.

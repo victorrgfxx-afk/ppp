@@ -271,6 +271,12 @@ def two(n):
     return 2 ** max(2, math.ceil(math.log2(n) - 0.2))
 
 
+def usual(k):
+    """the average colour of one of the ground's pictures, worked out as the game does it (src/geo/geotex.js, avgColor)"""
+    a = np.asarray(Image.open(os.path.join(SRC, MAN['teren']['amestec'][k])).convert('RGB').resize((32, 32), Image.Resampling.BOX), 'f8')
+    return [round(float(v), 5) for v in (a.reshape(-1, 3).mean(0) / 255) ** 2.2]
+
+
 def pictures():
     os.makedirs(os.path.join(OUT, 'Sursa', 'texturi'), exist_ok=True)
     clamp = {}
@@ -545,6 +551,7 @@ def ground():
 
 # ---------------------------------------------------------------------------------------------------- models: many of the same
 INST = []
+BEINGS = [(3.05, -6.6, -0.5), (3.3, -7.7, 0.5), (3.1, -9.4, 0.1)]                    # x, z, turn: the pavement goes from 2.7 to 3.7
 
 
 def models():
@@ -554,12 +561,17 @@ def models():
         G = groups.setdefault(k, Group(k, 'Modele/' + k.capitalize(), collide=k in ('stalpi', 'fapturi')))
         g = Glb(e['fisier'])
         if k == 'fapturi':
-            # two dogs and a passer-by, on the pavement before the house
-            up = None
-            root = Pose((2.6 + 0.9 * len([a for a in ACTORS[(k, 0)] if 'p' not in a]), 0.16, -7.0), (0, math.sin(0.6), 0, math.cos(0.6)))
-            for i in sorted((i for i, n in enumerate(g.nodes) if 'mesh' in n), key=lambda i: i in g.parent):
-                up2 = G.add(g.nodes[i]['name'], g.shape(g.nodes[i]['mesh']), root * g.pose(i), 'Oameni si caini', parent=up if i in g.parent else None, pivot=False, dist=0)
-                up = up2 if i not in g.parent else up
+            # two dogs and a passer-by, on the pavement before the house; legs, arms, heads and tails tied to their body
+            x, z, turn = BEINGS[len([a for a in ACTORS[(k, 0)] if 'p' not in a])]
+            root, done = Pose((x, 0.16, z), (0, math.sin(turn / 2), 0, math.cos(turn / 2))), {}
+
+            def above(i):
+                while i in g.parent:
+                    i = g.parent[i]
+                    yield i
+            for i in sorted((i for i, n in enumerate(g.nodes) if 'mesh' in n), key=lambda i: len(list(above(i)))):
+                done[i] = G.add(g.nodes[i]['name'], g.shape(g.nodes[i]['mesh']), root * g.pose(i), 'Oameni si caini/' + e['nume'], parent=next((done[j] for j in above(i) if j in done), None),
+                                pivot=False, dist=0)
             continue
         have = [i for i, n in enumerate(g.nodes) if 'mesh' in n]
         assert len(have) == 1, e
@@ -675,6 +687,7 @@ def main():
     unused = [m['n'] for m in MATERIALS if m['n'] not in used]
     data = dict(format='poiana-unreal/1', nota='cm, grade, axele Unreal: +X spre NV, +Y spre NE de-a lungul Strazii Garii, +Z sus. Facut de tools/unreal/pachet.py',
                 sistem=MAN['sistem'], origine=MAN['origine'], licente=MAN['licente'], raza_aproape_m=NEAR, pamant=['teren_5m', 'teren_10m', 'zare'],
+                pamant_medii={'iarba': usual('grass'), 'pamant': usual('soil'), 'pietris': usual('gravel')}, pamant_toamna=0.5,
                 texturi=sorted(({k: v for k, v in p.items()} for p in PICTURES.values()), key=lambda p: p['n']),
                 materiale=[m for m in MATERIALS if m['n'] in used],
                 fisiere=FILES, instante=INST, **rest())

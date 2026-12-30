@@ -333,37 +333,56 @@ def surface(name, kind, two=False):
     return g.done()
 
 
-GROUND = """// Poiana Campina: grass, soil and gravel close by, the satellite's colour far away (the game's src/geo/terrain.js)
-// pWhat: how much forest (r), farmland (g), gravel (b). pDepth: how far it is from the eye, cm
-float3 leaf = lerp(pSoil * float3(0.74, 0.56, 0.40), pGrass * float3(0.55, 0.65, 0.45), 0.1);
-float3 c = lerp(lerp(lerp(pGrass, pSoil, pWhat.g), pStone * float3(0.74, 0.73, 0.70), pWhat.b), leaf, pWhat.r);
-c = lerp(c, saturate(c * pSpace * 2.2), 0.45 * (1.0 - pWhat.r));
-return lerp(c, pSpace, smoothstep(3500.0, 42000.0, pDepth) * (1.0 - 0.9 * pWhat.r));"""
+GROUND = """// Poiana Campina, the ground as the game draws it (src/geo/terrain.js): grass, soil and gravel close by, the satellite's colour far away
+// pWhat: how much forest (r), farmland (g), gravel (b). pDepth: how far it is from the eye, cm. pHere: the place, cm. pAutumn: 0 summer, 0.5 mid October
+const float3 avgGrass = float3(@iarba), avgSoil = float3(@pamant), avgStone = float3(@pietris);
+float wf = pWhat.r, wa = pWhat.g, wr = pWhat.b, wg = max(0.0, 1.0 - wf - wa - wr), ws = wg + wf + wa + wr + 1e-4;
+float3 stones = pStone * float3(0.74, 0.73, 0.7) * (0.8 + 0.45 * (pPatch - 0.5));
+float3 leaves = lerp(pSoil * float3(1.08, 0.8, 0.54), pSoil * float3(0.74, 0.56, 0.4), smoothstep(0.35, 0.65, pLeaf));
+leaves = lerp(leaves, pGrass * float3(0.55, 0.65, 0.45), 0.1);
+float3 close = (pGrass * wg + leaves * wf + pSoil * wa + stones * wr) / ws;
+float3 usual = (avgGrass * wg + (avgSoil * float3(0.8, 0.72, 0.6) * 0.65 + avgGrass * 0.25) * wf + avgSoil * wa + avgStone * wr) / ws;
+float3 hue = clamp(pSpace / max(usual, float3(0.01, 0.01, 0.01)), 0.35, 2.4);
+close *= lerp(float3(1.0, 1.0, 1.0), hue, 0.6 * (1.0 - wf / ws - 0.7 * wr / ws));
+float3 away = lerp(pSpace * 1.08, avgStone * float3(0.7, 0.69, 0.66), 0.6 * wr / ws);
+float3 c = lerp(close, away, smoothstep(3500.0, 42000.0, pDepth) * (1.0 - 0.9 * wf / ws));
+// autumn: the grass dries in patches some tens of metres across, to olive and straw
+float2 q = pHere * 0.01;
+float k = 0.5 + 0.25 * (sin(dot(q, float2(0.031, 0.017)) + 1.8 * sin(dot(q, float2(-0.012, 0.027)))) + sin(dot(q, float2(0.019, -0.041)) + 1.3 * sin(dot(q, float2(0.044, 0.008)))));
+float green = smoothstep(0.02, 0.2, (c.g - max(c.r, c.b)) / max(c.g, 1e-4));
+float3 dry = dot(c, float3(0.2126, 0.7152, 0.0722)) * float3(1.32, 1.0, 0.55);
+return lerp(c, dry, green * (wg / ws) * pAutumn * (0.25 + 0.75 * smoothstep(0.3, 0.75, k)) * 0.9);"""
 
 
 def ground(name):
     g = Graph(name)
-    wp = g.node('WorldPosition', -9)
-    xy = g.link(wp, g.node('ComponentMask', -8, r=True, g=True, b=False, a=False))
-    whole = g.two('Add', g.two('Divide', xy, g.two('Multiply', g.number('Jumatate', 300000.0, -9), g.const(2.0, -9), -8), -7), g.const(0.5, -8), -7)
-    near = g.two('Divide', xy, g.number('Repetare', 260.0, -9), -7)
-    pics = dict(pGrass=g.picture('Iarba', 'culoare', near, -5), pSoil=g.picture('Pamant', 'culoare', g.two('Multiply', near, g.const(0.8, -7), -6), -5),
-                pStone=g.picture('Pietris', 'culoare', g.two('Multiply', near, g.const(1.3, -7), -6), -5),
-                pSpace=g.picture('Satelit', 'culoare', whole, -5), pWhat=g.picture('Amestec', 'date', whole, -5))
-    mix = g.node('Custom', -2, code=GROUND, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    xy = g.link(g.node('WorldPosition', -11), g.node('ComponentMask', -10, r=True, g=True, b=False, a=False))
+    whole = g.two('Add', g.two('Divide', xy, g.two('Multiply', g.number('Jumatate', 300000.0, -11), g.const(2.0, -11), -10), -9), g.const(0.5, -10), -8)
+    near = g.two('Divide', xy, g.number('Repetare', 260.0, -11), -9)
+
+    def small(name, k, off=0.0, kind='culoare'):
+        uv = near if k == 1 else g.two('Multiply', near, g.const(k, -9), -8)
+        return g.picture(name, kind, uv if not off else g.two('Add', uv, g.const(off, -8), -7), -6)
+    ins = dict(pGrass=(small('Iarba', 1), 'RGB'), pSoil=(small('Pamant', 0.8), 'RGB'), pStone=(small('Pietris', 1.3), 'RGB'), pLeaf=(small('Pamant', 0.37, 0.31), 'R'),
+               pPatch=(small('Pamant', 0.113043, 0.17), 'R'), pSpace=(g.picture('Satelit', 'culoare', whole, -6), 'RGB'), pWhat=(g.picture('Amestec', 'date', whole, -6), 'RGB'),
+               pDepth=g.node('PixelDepth', -6), pHere=g.link(xy, g.node('TruncateLWC', -6)), pAutumn=g.number('Toamna', data()['pamant_toamna'], -6))
+    # (depth and place come in as plain numbers: a world position by itself is not one, since 5.0)
+    code = GROUND
+    for k, v in data()['pamant_medii'].items():
+        code = code.replace('@' + k, ', '.join('%.5f' % c for c in v))
+    mix = g.node('Custom', -2, code=code, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     pins = []
-    for n in list(pics) + ['pDepth']:
+    for n in ins:
         p = unreal.CustomInput()
         p.set_editor_property('input_name', n)
         pins.append(p)
     mix.set_editor_property('inputs', pins)
-    for n, e in pics.items():
-        g.link((e, 'RGB'), mix, n)
-    g.link(g.node('PixelDepth', -5), mix, 'pDepth')               # (a plain number; a distance made of world positions is not, since 5.0)
+    for n, e in ins.items():
+        g.link(e, mix, n)
     g.out(mix, 'MP_BASE_COLOR')
     g.out(g.const(0.97, -2), 'MP_ROUGHNESS')
     g.out(g.const(0.2, -2), 'MP_SPECULAR')
-    g.out(g.mix(g.const((0.0, 0.0, 1.0), -3), (g.picture('IarbaRelief', 'relief', near, -5), 'RGB'), g.const(0.6, -3), -2), 'MP_NORMAL')
+    g.out(g.mix(g.const((0.0, 0.0, 1.0), -3), (small('IarbaRelief', 1, kind='relief'), 'RGB'), g.const(0.6, -3), -2), 'MP_NORMAL')
     return g.done()
 
 
