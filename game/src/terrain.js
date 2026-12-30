@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { W, baseHeight } from './config.js';
 import { M } from './materials.js';
 import { TEX } from './textures.js';
-import { fbm, rng, mat, boxGeo } from './util.js';
+import { fbm, rng, mat, boxGeo, tag } from './util.js';
 
 // A ground strip following the street profile: columns xs[], from z0 to z1.
 // yfn(x, z, base) -> y.  UVs in meters / tile.
@@ -58,14 +58,17 @@ export function buildStreet(batch, world, opts) {
   const { zA, zB, aprons, beds = [], westAprons = [] } = opts;
   const flat = (off) => (x, z, b) => b + off;
 
+  tag('Strada', 'Asfalt');
   // Asphalt with a slight crown (2%) so light plays across it like on the real road
   batch.add(M.asphalt, stripGeo([-W.ROAD_HALF, -1, 0, 1, W.ROAD_HALF], zA, zB,
     (x, z, b) => b + 0.035 * (1 - (x / W.ROAD_HALF) ** 2), 1.3, 1.3, 2), null, { noCast: true });
 
+  tag('Strada', 'Rigola si bordura');
   // East gutter pavers + curb
   batch.add(M.pavers, stripGeo([W.ROAD_HALF, W.PAVER_X1], zA, zB, flat(0.006), 1, 1, 2), null, { noCast: true });
   batch.add(M.curb, wallAlongZ(W.PAVER_X1, zA, zB, 0.0, W.CURB_H, -1, 0.5, 2), null, { noCast: true });
 
+  tag('Strada', 'Trotuar si intrari');
   // East strip (curb top .. fence): gravel, with concrete aprons (driveways) where given
   const cuts = [...aprons.map(a => ({ ...a, kind: 'apron' })), ...beds.map(a => ({ ...a, kind: 'bed' }))].sort((a, b) => a.z0 - b.z0);
   let z = zA;
@@ -90,6 +93,7 @@ export function buildStreet(batch, world, opts) {
   }
   if (z < zB) curbTop(W.CURB_X1, W.EAST_FENCE + 0.4, z, zB, M.gravel, 1.2);
 
+  tag('Strada', 'Acostament vest');
   // West grass verge, interrupted by concrete aprons in front of gates (photo 8)
   let wz = zA;
   for (const a of [...westAprons].sort((p, q) => p.z0 - q.z0)) {
@@ -101,6 +105,7 @@ export function buildStreet(batch, world, opts) {
   // asphalt edge lip on the west
   batch.add(M.asphalt, wallAlongZ(-W.ROAD_HALF, zA, zB, -0.1, 0.0, -1, 1.3, 4), null, { noCast: true });
 
+  tag('Strada', 'Marcaje');
   // Dashed edge lines (worn paint)
   const dashGeo = [];
   for (const lx of [W.LINE_L, W.LINE_R]) {
@@ -120,6 +125,7 @@ export function buildStreet(batch, world, opts) {
   }
   for (const g of dashGeo) batch.add(M.marking, g, null, { noCast: true });
 
+  tag('Strada', 'Capace de canal');
   // Manhole covers roughly in the road center (one ~4 m ahead of the photo-1 camera)
   for (const [mx, mz] of [[-0.18, -5.05], [0.1, -41], [-0.2, -78], [0.15, -118], [-0.1, 32], [0.05, 71]]) {
     const g = new THREE.CircleGeometry(0.42, 28);
@@ -127,12 +133,14 @@ export function buildStreet(batch, world, opts) {
     g.translate(mx, baseHeight(mz) + 0.035 * (1 - (mx / W.ROAD_HALF) ** 2) + 0.006, mz);
     batch.add(M.manhole, g, null, { noCast: true });
   }
+  tag('Strada', 'Guri de scurgere');
   // storm drain grates in the east gutter
   for (let gz = zA + 12; gz < zB; gz += 37) {
     const g = boxGeo(0.4, 0.02, 0.6);
     batch.add(M.manhole, g, mat(2.3, baseHeight(gz) + 0.0, gz), { noCast: true });
   }
 
+  tag();
   // Colliders so cars can't drive into the lots; the curb itself is a height step.
   void world;
 }

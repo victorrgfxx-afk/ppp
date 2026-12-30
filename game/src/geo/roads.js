@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GEO, heightAt, railHeightAt, fineAt } from './data.js';
 import { TEX } from '../textures.js';
 import { M } from '../materials.js';
+import { TAG, tag } from '../util.js';
 import { prahovaBridge } from './bridge.js';
 
 // OSM roads as ribbons on the (cut & filled) terrain, bridges, lane markings, railway tracks with
@@ -507,7 +508,11 @@ export function buildRoads(B, world, mats, plans = GEO.roadPlan ?? planRoads()) 
   const junctions = [];
   for (const [k, c] of count) if (c > 2 || (c === 2 && inner.has(k))) { const [x, z] = k.split(',').map(Number); junctions.push([x / 10, z / 10]); }
   const nearJunction = (x, z, d) => junctions.some(j => Math.abs(j[0] - x) < d && Math.abs(j[1] - z) < d && Math.hypot(j[0] - x, j[1] - z) < d);
-  for (const pl of plans) emitRibbon(B, mats, pl, nearJunction);
+  for (const pl of plans) {
+    // (V137) the export: a street is one object, under its name; the paths and lanes without one by the square kilometre
+    if (TAG.on) { if (pl.r.n) tag('Drumuri', pl.r.n, { join: true }); else tag('Drumuri', 'Drumuri fara nume', { tile: 1000 }); }
+    emitRibbon(B, mats, TAG.on ? thinPlan(pl) : pl, nearJunction);
+  }
   // the street names (the HUD), the tunnels' left out
   const names = [];
   for (const r of GEO.roads) if (!r.tu && r.n) names.push({ n: r.n, P: pairs(r.p) });
@@ -522,7 +527,33 @@ export function emitRibbon(B, mats, pl, nearJunction) {
   ribbon(B, mats[pl.surf] ?? mats.asphalt, P, N, -w / 2, w / 2, sf, TILE[pl.surf] ?? 1.3, { strips: pl.n });
   if (pl.shR) ribbon(B, mats.shoulder, P, N, w / 2, w / 2 + pl.shR, sh, 1.2);
   if (pl.shL) ribbon(B, mats.shoulder, P, N, -w / 2 - pl.shL, -w / 2, sh, 1.2);
-  if (pl.major && pl.surf === 'asphalt' && w >= 5) markings(B, mats, P, N, w, sf, r, nearJunction, pl.custom ? { solid: true, edges: false } : {});
+  const m = pl.full;                                         // (V137: the paint of a thinned road by its own full rows)
+  if (pl.major && pl.surf === 'asphalt' && w >= 5) markings(B, mats, m?.P ?? P, m?.N ?? N, w, m?.y ?? sf, r, nearJunction, pl.custom ? { solid: true, edges: false } : {});
+}
+// (V137) the export: a road's plan with only the rows and strips its shape needs. The game cuts it every ~3.5 m and into
+// 2-4 strips, whatever it does; here a row goes where the road runs straight and even through it (within 1 cm in height,
+// 2 cm sideways), and the strips where the cross-section is level. full: its paint's rows, laid on what is left
+function thinPlan(pl) {
+  const { P, N, O, n, Y, S } = pl, nk = P.length;
+  if (pl.bridge || pl.custom || !Y || nk < 3) return pl;
+  const c = n + 1, rows = [0], at = new Array(nk);
+  const x = (k, j) => P[k][0] + N[k][0] * O[j], z = (k, j) => P[k][1] + N[k][1] * O[j];
+  const par = (a, k, b) => { const dx = P[b][0] - P[a][0], dz = P[b][1] - P[a][1]; return Math.max(0, Math.min(1, ((P[k][0] - P[a][0]) * dx + (P[k][1] - P[a][1]) * dz) / (dx * dx + dz * dz || 1))); };
+  const fits = (a, b) => {
+    for (let k = a + 1; k < b; k++) {
+      const t = par(a, k, b), l = (p, q) => p + (q - p) * t;
+      for (let j = 0; j < c; j++) if (Math.abs(l(Y[a * c + j], Y[b * c + j]) - Y[k * c + j]) > 0.01) return false;
+      for (const j of [0, n]) if (Math.hypot(l(x(a, j), x(b, j)) - x(k, j), l(z(a, j), z(b, j)) - z(k, j)) > 0.02) return false;
+      for (const s of [0, 1]) if (Math.abs(l(S[2 * a + s], S[2 * b + s]) - S[2 * k + s]) > 0.02) return false;
+    }
+    return true;
+  };
+  for (let a = 0; a < nk - 1;) { let b = a + 1; while (b + 1 < nk && b - a < 24 && fits(a, b + 1)) b++; for (let k = a; k <= b; k++) at[k] = [rows.length - 1, k === a ? 0 : par(a, k, b)]; rows.push(b); a = b; }
+  const level = rows.every(k => { for (let j = 1; j < n; j++) if (Math.abs(Y[k * c] + (Y[k * c + n] - Y[k * c]) * j / n - Y[k * c + j]) > 0.01) return false; return true; });
+  const n2 = level ? 1 : n, t = { ...pl, P: rows.map(k => P[k]), N: rows.map(k => N[k]), n: n2, O: level ? [O[0], O[n]] : O, Yc: rows.map(k => pl.Yc[k]), S: rows.flatMap(k => [S[2 * k], S[2 * k + 1]]) };
+  t.Y = rows.flatMap(k => level ? [Y[k * c], Y[k * c + n]] : Array.from({ length: c }, (_, j) => Y[k * c + j]));
+  t.full = { P, N, y: (k, off) => { const [i, u] = at[k], a = planY(t, i, off); return 0.006 + (u ? a + (planY(t, i + 1, off) - a) * u : a); } };
+  return t;
 }
 
 function markings(B, mats, P, N, w, yfn, r, nearJunction, opt = {}) {

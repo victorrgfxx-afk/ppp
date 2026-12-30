@@ -44,6 +44,8 @@ export const QUALITY = {
   ultra:  { label: 'Ultra',    pixelRatio: 2.0,  bldDetail: 3000, shadowMap: 4096, shadowBox: 55, ao: true,  bloom: true,  grass: 1.4,  shadowRadius: 3.0, smaa: true, ssr: true, shafts: true,
     cascades: [{ half: 150, map: 4096, depth: 400, bias: -0.00015, normalBias: 0.1, radius: 2, every: 2 },
                { half: 600, map: 4096, depth: 700, bias: -0.0002, normalBias: 0.35, radius: 1, every: 4 }] },
+  // (V137) ?export: every tree and tuft the map has, drawn as cheaply as it goes (src/export/)
+  export: { label: 'Export', pixelRatio: 1.0, bldDetail: 0, shadowMap: 512, shadowBox: 28, ao: false, bloom: false, grass: 1.0, shadowRadius: 1.5, smaa: true, cascades: [] },
 };
 
 export function defaultQuality() {

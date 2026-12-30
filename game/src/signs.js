@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { M } from './materials.js';
-import { cylGeo, mat } from './util.js';
+import { cylGeo, mat, tagged } from './util.js';
 
 // Romanian STOP sign (octagon, 0.7 m across flats, SR 1848) on a galvanised post.
 let stopMat = null;
@@ -19,7 +19,8 @@ function stopMaterial() {
 }
 
 // facing: direction the sign face looks at (radians around Y, 0 = towards +z)
-export function stopSign(batch, world, x, z, groundY, facing = 0) {
+export const stopSign = (batch, world, x, z, groundY, facing = 0) => tagged('Strada', 'Indicator STOP', () => signParts(batch, world, x, z, groundY, facing), { at: { x, y: groundY, z, rot: facing } });
+function signParts(batch, world, x, z, groundY, facing) {
   const H = 2.1, r = 0.35 / Math.cos(Math.PI / 8);
   batch.add(M.galv, cylGeo(0.03, 0.03, H + 0.35, 8), mat(x, groundY + (H + 0.35) / 2 - 0.2, z));
   const face = new THREE.CircleGeometry(r, 8, Math.PI / 8);

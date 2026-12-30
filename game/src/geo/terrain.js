@@ -146,6 +146,7 @@ uniform vec2 uHoleRot;`)
 // the chunks' levels of detail: [stride, from distance] (the near grid 120 cells = 600 m a chunk, the world grid 100 cells
 // = 1 km); roadbed.js keeps the roads over the ground at each of them
 export function terrainLevels(quality) {
+  if (quality.label === 'Export') return { near: [[1, 0]], world: [[1, 0], [2, 1e6]] };   // (V137: ?export: the 20 m one for Blender's whole map)
   const low = quality.label === 'Scăzută';
   return {
     near: low ? [[2, 0], [5, 600], [10, 1300], [20, 2600]] : [[1, 0], [2, 480], [5, 1150], [10, 2300]],
@@ -244,6 +245,7 @@ function gridTerrain(scene, G, mat, CH, levels, skip = null) {
       }
       if (holes && holes.size) patchCells(holes, pos, nor, idx, (a) => -ext + (ci * CH + a) * step - cx, (b) => -ext + (cj * CH + b) * step - cz, cx, cz, step, m, H, n, ci * CH, cj * CH);
       // skirts hide cracks between chunks of different LOD
+      const inner = idx.length;                            // (V137: the export leaves the skirts out)
       const border = [];
       for (let a = 0; a < m; a++) border.push(a);
       for (let b = 1; b < m; b++) border.push(b * m + m - 1);
@@ -260,7 +262,7 @@ function gridTerrain(scene, G, mat, CH, levels, skip = null) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-      g.setIndex(idx);
+      g.setIndex(idx); g.userData.inner = inner;
       g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, mat);
       mesh.receiveShadow = true;

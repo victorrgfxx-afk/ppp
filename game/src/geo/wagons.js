@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GEO, railHeightAt } from './data.js';
 import { TEX } from '../textures.js';
-import { rng } from '../util.js';
+import { rng, tagged } from '../util.js';
 import { pairs, frame } from './pitigaia.js';
 
 // Freight wagons standing on the station's sidings. The user's drone photos of the Câmpina yard (18 Oct 2026) show
@@ -110,9 +110,11 @@ export function buildWagons(B, world) {
           const y = (railHeightAt(a.x, a.z) + railHeightAt(b.x, b.z)) / 2 + 0.23;
           const Tm = new THREE.Matrix4().makeRotationY(Math.atan2(ux, uz)).setPosition(cx, y, cz);
           const c = col(R() < 0.7 ? main : pick(T.K, R())), v = 0.85 + R() * 0.3;
-          B.geo(mats.body, T.body, Tm, c.map(x => x * v));
-          B.geo(mats.gear, T.gear, Tm);
-          if (T.floor) B.geo(mats.floor, T.floor, Tm);
+          tagged('Cale ferata', { tank: 'Vagon cisterna', open: 'Vagon descoperit', covered: 'Vagon acoperit' }[type], () => {
+            B.geo(mats.body, T.body, Tm, c.map(x => x * v));
+            B.geo(mats.gear, T.gear, Tm);
+            if (T.floor) B.geo(mats.floor, T.floor, Tm);
+          }, { at: { x: cx, y, z: cz, rot: Math.atan2(ux, uz) } });
           world.addStatic(new world.Box(cx, cz, len / 2, 1.5, Math.atan2(-uz, ux), y - 0.5, y + 4.4, 'train'));
           n++;
         }

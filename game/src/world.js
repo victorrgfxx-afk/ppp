@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { W, baseHeight } from './config.js';
 import { M } from './materials.js';
-import { Batcher, rng, mat, boxGeo, cylGeo, tubeGeo } from './util.js';
+import { Batcher, rng, mat, boxGeo, cylGeo, tubeGeo, tag, tagged } from './util.js';
 import { buildStreet, buildGround, buildHills } from './terrain.js';
 import { buildHero } from './hero.js';
 import { genericHouse, addWindow, wallGeos, wallMatrix, FACE, hipRoof, gableRoof } from './buildings.js';
-import { ironIvyFence, stoneWallChainFence, picketFence, panelFence, wallFence, fenceGate, plasterWall, boardGate, pillarFence } from './fences.js';
+import { ironIvyFence, stoneWallChainFence, picketFence, panelFence, wallFence, fenceGate, plasterWall, boardGate, pillarFence, YARD } from './fences.js';
 import { Forest, spruceArchetype, broadleafArchetype, buildGrass, sumacArchetype, yuccaArchetype, flowerArchetype } from './vegetation.js';
 import { concretePole, wire } from './poles.js';
 import { stopSign } from './signs.js';
@@ -36,12 +36,16 @@ let CB = null, CW = null;
 function chunked(fn, args, step = 4.8) {
   const { z0, z1 } = args;
   const n = Math.max(1, Math.ceil((z1 - z0) / step));
-  for (let i = 0; i < n; i++) {
-    const a = z0 + (z1 - z0) * i / n, b = z0 + (z1 - z0) * (i + 1) / n;
-    const off = args.x > 0 ? W.CURB_H : 0.04;
-    fn(CB, CW, { ...args, z0: a, z1: b, groundY: baseHeight((a + b) / 2) + off, seed: (args.seed ?? 1) + i });
-  }
+  tagged(YARD, FENCE.get(fn) ?? 'Gard', () => {
+    for (let i = 0; i < n; i++) {
+      const a = z0 + (z1 - z0) * i / n, b = z0 + (z1 - z0) * (i + 1) / n;
+      const off = args.x > 0 ? W.CURB_H : 0.04;
+      fn(CB, CW, { ...args, z0: a, z1: b, groundY: baseHeight((a + b) / 2) + off, seed: (args.seed ?? 1) + i });
+    }
+  });
 }
+// (V137) the fences' names in the export
+const FENCE = new Map([[stoneWallChainFence, 'Gard plasa pe zid de piatra'], [picketFence, 'Gard sipca'], [panelFence, 'Gard tabla'], [pillarFence, 'Gard cu stalpi de piatra'], [wallFence, 'Gard zidit']]);
 
 function westT(zc) { return new THREE.Matrix4().makeTranslation(0, 0, 2 * zc).multiply(new THREE.Matrix4().makeRotationY(Math.PI)); }
 
@@ -98,6 +102,7 @@ export function buildWorld(scene, world, quality, opts = {}) {
     world.addRegion(W.EAST_FENCE + 0.3, 24, -52, -6.1, 0.3);
     houses.push({ side: 1, z0, z1, x: x0, drop: V(x0, b + 2.7, z0 + 2) });
     }
+    tag('Strada', 'Placa de beton la vecinul din nord');
     batch.add(M.concrete, boxGeo(3.7, 0.12, 2.5, 1.2), mat(5.55, (geo ? 0.13 : b) - 0.05, z0 + 4.7));
     forest.add('spruce', fx.spruce, 11.5, b - 0.2, -24.5, 0.4, 1.0);
     forest.add('bush', fx.bush, 5.2, b, -9.5, 1, 1.1);
@@ -133,12 +138,14 @@ export function buildWorld(scene, world, quality, opts = {}) {
     // photo 23: the old wooden garage with red sheet-metal doors facing the yard, then stone-clad
     // pillars with dark steel panels, box balls and yuccas on the verge
     const gy = baseHeight(28) + W.CURB_H, x0 = 3.95, x1 = 8.8, z0 = 26.25, z1 = 29.6;
+    tag('Case', 'Garaj de lemn (poza 23)', { at: { x: (x0 + x1) / 2, y: gy, z: (z0 + z1) / 2, rot: 0 } });
     const bedY0 = (z) => baseHeight(z) + W.CURB_H + 0.07;
     batch.add(M.wood, boxGeo(x1 - x0, 2.3, z1 - z0, 1.2), mat((x0 + x1) / 2, gy + 1.05, (z0 + z1) / 2));
     batch.add(M.roofMetalRed, boxGeo(2.9, 1.95, 0.03, 1), mat((x0 + x1) / 2 - 0.3, gy + 0.98, z0 - 0.02));
     batch.add(M.woodDark, boxGeo(0.05, 1.95, 0.03), mat((x0 + x1) / 2 - 0.3, gy + 0.98, z0 - 0.04));
     gableRoof(batch, new THREE.Matrix4(), { x0, x1, z0, z1, eave: gy + 2.2, ridge: gy + 2.95, ov: 0.35, ovEnd: 0.4, mat: M.galv, gableWall: M.wood, gutters: false });
     world.addAABB(x0, x1, z0, z1, -5, gy + 3.2, 'house');
+    tag();
     chunked(pillarFence, { x: W.EAST_FENCE, z0: 29.8, z1: 53.2 }, 7.0);
     for (const [z, s] of [[31.5, 0.7], [36.2, 0.65], [47.5, 0.7]]) forest.add('bush', fx.bush, 3.25, bedY0(z), z, z, s);
     for (const [z, s] of [[40.6, 1.1], [44.2, 0.9]]) forest.add('yucca', fx.yucca, 3.2, bedY0(z), z, z * 2, s);
@@ -186,7 +193,7 @@ export function buildWorld(scene, world, quality, opts = {}) {
     boardGate(batch, world, { x: wx, z0: 2.75, z1: 6.25, groundY: gy, h: 2.05, peak: 0.32 });
     plasterWall(batch, world, { x: wx, z0: 6.25, z1: 6.6, groundY: gy, h: 1.95, ledge: false });
     plasterWall(batch, world, { x: wx, z0: 6.6, z1: 8.85, groundY: gy, h: 1.72 });
-    batch.add(M.woodDark, boxGeo(0.14, 0.34, 0.3), mat(wx + 0.07, gy + 1.38, 8.55));
+    tagged(YARD, 'Cutie postala', () => batch.add(M.woodDark, boxGeo(0.14, 0.34, 0.3), mat(wx + 0.07, gy + 1.38, 8.55)));
     boardGate(batch, world, { x: wx, z0: 8.85, z1: 9.8, groundY: gy, h: 1.92, peak: 0.2, board: 0.105, number: 'houseNo10', handle: true });
     plasterWall(batch, world, { x: wx, z0: 9.8, z1: 12.3, groundY: gy, h: 1.72 });
     if (!geo) {
@@ -207,8 +214,10 @@ export function buildWorld(scene, world, quality, opts = {}) {
     fenceGate(batch, world, { x: -4.6, dir: -1, z0: 13.5, z1: 14.95, groundY: fy(14.2), style: 'steel' });
     fenceGate(batch, world, { x: -4.6, dir: -1, z0: 14.95, z1: 16.4, groundY: fy(15.7), style: 'steel' });
     fenceGate(batch, world, { x: -4.6, dir: -1, z0: 16.5, z1: 17.5, groundY: fy(17), style: 'steel' });
+    tag(YARD, 'Stalpi si numere la nr. 111');
     for (const z of [13.47, 16.45, 17.55]) batch.add(M.roofMetalBrown, boxGeo(0.07, 1.75, 0.07), mat(-4.66, fy(z) + 0.87, z));
     for (const [k, z] of [['houseNo12', 16.25], ['houseNo111', 16.05]]) batch.add(M[k], new THREE.PlaneGeometry(0.16, 0.12), mat(-4.6 + 0.01, fy(z) + 1.45, z, 0, Math.PI / 2, 0));
+    tag();
     chunked(picketFence, { x: -4.6, dir: -1, z0: 17.6, z1: 22.0, h: 1.45, bw: 0.085, gap: 0.03 });
     chunked(panelFence, { x: -4.6, dir: -1, z0: 22.4, z1: 33.5, m: M.roofMetalRed });
     for (const [x, z, s] of [[-5.4, 17.9, 1.5], [-5.3, 19.8, 1.35], [-4.2, 20.9, 1.05], [-5.5, 12.9, 1.2]]) forest.add('bush', fx.bush, x, 0.04, z, z, s);
@@ -314,6 +323,7 @@ export function buildWorld(scene, world, quality, opts = {}) {
   const wp = westZ.map((z, i) => concretePole(batch, world, -2.95, z, { h: 12, type: 'MV', lamp: i % 2 === 0 ? 1 : 0, ...(geo && z === -15.8 ? { round: true, paint: true } : {}) }));
   const ep = eastZ.map((z) => concretePole(batch, world, 3.3, z, { h: z === -5.9 ? 9.4 : 9.6, type: 'SC', lamp: z > 0 ? -1 : 0 }));
   const lamps = [...wp, ...ep].filter(p => p.lampHead).map(p => p.lampHead);
+  tag('Stalpi si cabluri', 'Cabluri Strada Garii');
   for (let i = 0; i < wp.length - 1; i++) {
     const a = wp[i], b = wp[i + 1];
     for (const ox of [-0.9, 0, 0.9]) wire(batch, V(a.x + ox, a.top - 0.1, a.z), V(b.x + ox, b.top - 0.1, b.z), 0.9, 0.01);
@@ -339,6 +349,8 @@ export function buildWorld(scene, world, quality, opts = {}) {
     if (Math.abs(p.z - zc) > 45) continue;
     wire(batch, V(p.x, p.top - (h.side > 0 ? 1.0 : 2.3), p.z), h.drop, 0.3, 0.009);
   }
+
+  tag();
 
   // ---------- build meshes ----------
   const meshes = batch.build(scene, 120);

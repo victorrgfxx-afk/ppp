@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TEX, heightToNormalCanvas } from '../textures.js';
-import { rng, fbm, valueNoise, clamp } from '../util.js';
+import { rng, fbm, valueNoise, clamp, TAG } from '../util.js';
 
 // Procedural textures for the map-built world: facades with windows (tintable wall mask in alpha),
 // roofs, rail track, fences, water ripples.
@@ -92,7 +92,7 @@ function facade(key, { W = 3.2, Hf = 2.8, win = [1.25, 1.35, 0.55], ppm = 150, w
   TEX[key] = tex(c);
   TEX[key + 'N'] = tex(heightToNormalCanvas(Hh, w, h, 3.0), { srgb: false });
   TEX[key + 'R'] = tex(rc, { srgb: false });
-  TEX[key].userData = { W, Hf };
+  TEX[key].userData = { W, Hf, win, shutter, frame };
 }
 
 function industrial() {
@@ -173,7 +173,13 @@ function water() {
 
 export function genGeoTextures() {
   facade('facadeHouse', { seed: 3 });
-  facade('facadeBlock', { W: 3.0, Hf: 2.75, win: [1.5, 1.4, 0.85], band: true, shutter: false, seed: 5 });
+  const block = { W: 3.0, Hf: 2.75, win: [1.5, 1.4, 0.85], band: true, shutter: false, seed: 5 };
+  facade('facadeBlock', block);
+  // (V137) the export: the same walls without their windows, which are cut into them there (buildings.js openWall)
+  if (TAG.on) {
+    facade('wallHouse', { windows: false, seed: 3 }); facade('wallBlock', { ...block, windows: false });
+    facade('wallWood', { wall: 'wood', windows: false, seed: 7 }); facade('wallStamped', { wall: 'stamped', windows: false, seed: 4 });
+  }
   facade('facadeWood', { wall: 'wood', seed: 7 });
   facade('facadeShingle', { wall: 'shingle', shutter: false, seed: 9 });
   facade('facadeStamped', { wall: 'stamped', shutter: false, seed: 4 });

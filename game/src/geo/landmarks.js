@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { tagged } from '../util.js';
 import { GEO, heightAt, upRoad, upHeight } from './data.js';
 import { M } from '../materials.js';
 import { buildPrahovaBridge } from './bridge.js';
@@ -97,61 +98,62 @@ function crossGeometry() {
   return { white: mergeGeometries(white), rust: mergeGeometries(rust), concrete: mergeGeometries(concrete) };
 }
 
+const PLACE = 'Locuri';                                 // (V137) their group in the export to Blender and Unreal
 export function buildLandmarks(B, world) {
   const out = [];
   const lms = GEO.landmarks || [];
-  for (const U of GEO.ups || []) out.push(buildUnderpass(B, world, U));
-  buildStreetDetails(B, world);
-  const br = buildPrahovaBridge(B, world);
+  for (const U of GEO.ups || []) out.push(tagged(PLACE, 'Pasaj pe sub calea ferata', () => buildUnderpass(B, world, U)));
+  tagged(PLACE, 'Detalii Strada Garii', () => buildStreetDetails(B, world));
+  const br = tagged(PLACE, 'Podul peste Prahova', () => buildPrahovaBridge(B, world));
   if (br) out.push(br);
-  const gr = buildGrigorescu(B, world);
+  const gr = tagged(PLACE, 'Strada Grigorescu', () => buildGrigorescu(B, world));
   if (gr) out.push(gr);
-  const co = buildCornu(B, world);
+  const co = tagged(PLACE, 'Sensul giratoriu Cornu', () => buildCornu(B, world));
   if (co) out.push(co);
-  const etu = buildEtu(B, world);
+  const etu = tagged(PLACE, 'Benzinaria Etu', () => buildEtu(B, world));
   if (etu) out.push(etu);
-  const pit = buildPitigaia(B, world);
+  const pit = tagged(PLACE, 'Strada Pitigaia', () => buildPitigaia(B, world));
   if (pit) out.push(pit);
-  const mag = buildMagurii(B, world);
+  const mag = tagged(PLACE, 'Strada Magurii', () => buildMagurii(B, world));
   if (mag) out.push(mag);
-  const ga = buildGara(B, world);
+  const ga = tagged(PLACE, 'Gara Campina', () => buildGara(B, world));
   if (ga) out.push(ga);
-  const ca = buildCastel(B, world);
+  const ca = tagged(PLACE, 'Castelul de apa', () => buildCastel(B, world));
   if (ca) out.push(ca);
-  const mo = buildMonument(B, world);
+  const mo = tagged(PLACE, 'Monumentul DJ100E', () => buildMonument(B, world));
   if (mo) out.push(mo);
-  const tc = buildCantacuzino(B, world);
+  const tc = tagged(PLACE, 'Strada Toma Cantacuzino', () => buildCantacuzino(B, world));
   if (tc) out.push(tc);
-  const ha = buildHala(B, world);
+  const ha = tagged(PLACE, 'Hala veche', () => buildHala(B, world));
   if (ha) out.push(ha);
-  const tr = buildTriaj(B, world);
+  const tr = tagged(PLACE, 'Triaj', () => buildTriaj(B, world));
   if (tr) out.push(tr);
-  const dr = buildDrapel(B, world);
+  const dr = tagged(PLACE, 'Dealul Crucii - drapelul', () => buildDrapel(B, world));
   if (dr) out.push(dr);
-  const hw = buildHillwoodStatic(B, world);           // the hill of the cross: fallen trunks, boulders, the easter egg
+  const hw = tagged(PLACE, 'Dealul Crucii - trunchiuri si bolovani', () => buildHillwoodStatic(B, world));           // the hill of the cross: fallen trunks, boulders, the easter egg
   if (hw) out.push(hw);
-  const vd = buildVad(B, world);                       // photos 61-62: the DJ101R bridge over Strada Gării, the railway and the Prahova
+  const vd = tagged(PLACE, 'Podul DJ101R', () => buildVad(B, world));                       // photos 61-62: the DJ101R bridge over Strada Gării, the railway and the Prahova
   if (vd) out.push(vd);
-  const bz = buildBreaza(B, world);                   // photo 63: the fork onto DN1 at the Breaza town limit
+  const bz = tagged(PLACE, 'Intrarea in Breaza', () => buildBreaza(B, world));                   // photo 63: the fork onto DN1 at the Breaza town limit
   if (bz) out.push(bz);
-  const ps = buildPastravaria(B, world);             // photo 64: DN1 at the Păstrăvăria Cornu welcome sign
+  const ps = tagged(PLACE, 'Pastravaria Cornu', () => buildPastravaria(B, world));             // photo 64: DN1 at the Păstrăvăria Cornu welcome sign
   if (ps) out.push(ps);
-  const pp = buildPopas(B, world);                    // photo 66: DN1 at the roadside restaurant
+  const pp = tagged(PLACE, 'Popasul de pe DN1', () => buildPopas(B, world));                    // photo 66: DN1 at the roadside restaurant
   if (pp) out.push(pp);
-  const pa = buildPasarela(B, world);                 // photo 67: DN1 at the red footbridge by the Breaza exit
+  const pa = tagged(PLACE, 'Pasarela de la Breaza', () => buildPasarela(B, world));                 // photo 67: DN1 at the red footbridge by the Breaza exit
   if (pa) out.push(pa);
-  const mv = buildViteazul(B, world);                 // photos 68-71: Strada Mihai Viteazul up from the exit to the gated house
+  const mv = tagged(PLACE, 'Strada Mihai Viteazul', () => buildViteazul(B, world));                 // photos 68-71: Strada Mihai Viteazul up from the exit to the gated house
   if (mv) out.push(mv);
-  const uz = buildUzinei(B, world);                   // photos 78-83: Str. Uzinei by the PetroUtilaj works, Strada Bisericii
+  const uz = tagged(PLACE, 'Strada Uzinei', () => buildUzinei(B, world));                   // photos 78-83: Str. Uzinei by the PetroUtilaj works, Strada Bisericii
   if (uz) out.push(uz);
-  const bi = buildBiserica(B, world);                 // photos 73-76: the painted church, its gate tower, the cemetery, the school yard
+  const bi = tagged(PLACE, 'Biserica pictata si cimitirul', () => buildBiserica(B, world));                 // photos 73-76: the painted church, its gate tower, the cemetery, the school yard
   if (bi) out.push(bi);
-  buildUrcus(B, world);                               // the clip IMG_0725: the lane up to the cross, its brambles and the concrete block
-  const so = buildSonda(B, world);                    // photos 84-86: the oil wells in the wood, the gravel road to them
+  tagged(PLACE, 'Urcusul spre cruce', () => buildUrcus(B, world));                               // the clip IMG_0725: the lane up to the cross, its brambles and the concrete block
+  const so = tagged(PLACE, 'Sondele de petrol', () => buildSonda(B, world));                    // photos 84-86: the oil wells in the wood, the gravel road to them
   if (so) out.push(so);
-  const mz = buildMagazie(B, world);                  // the user's pin: the shepherds' shed on the hill of the cross, the guns on its wall
+  const mz = tagged(PLACE, 'Magazia ciobanilor', () => buildMagazie(B, world));                  // the user's pin: the shepherds' shed on the hill of the cross, the guns on its wall
   if (mz) out.push(mz);
-  const pt = buildReleu(B, world);                    // (V120) the transformer station in the wood: the commune's power, its levers
+  const pt = tagged(PLACE, 'Postul de transformare', () => buildReleu(B, world));                    // (V120) the transformer station in the wood: the commune's power, its levers
   if (pt) out.push(pt);
   if (!lms.length) return out;
   const mats = {
@@ -166,9 +168,11 @@ export function buildLandmarks(B, world) {
     if (lm.type !== 'cross') continue;
     const g = crossGeometry();
     const T = new THREE.Matrix4().makeRotationY(lm.rot).setPosition(lm.x, lm.y, lm.z);
-    B.geo(mats.white, g.white, T);
-    B.geo(mats.rust, g.rust, T, null, { noCast: true });
-    B.geo(mats.slab, g.concrete, T);
+    tagged(PLACE, 'Crucea', () => {
+      B.geo(mats.white, g.white, T);
+      B.geo(mats.rust, g.rust, T, null, { noCast: true });
+      B.geo(mats.slab, g.concrete, T);
+    }, { at: { x: lm.x, y: lm.y, z: lm.z, rot: lm.rot } });
     // walkable slab (a height region) and solid column / legs
     const { slab, slabTop, a } = DIM, h = slab / 2, c = Math.cos(lm.rot), s = Math.sin(lm.rot);
     const R = h * (Math.abs(c) + Math.abs(s));

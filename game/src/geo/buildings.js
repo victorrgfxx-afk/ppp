@@ -3,7 +3,7 @@ import { GEO, inCommune } from './data.js';
 import { POWER } from '../power.js';
 import { TEX } from '../textures.js';
 import { M } from '../materials.js';
-import { rng } from '../util.js';
+import { rng, TAG, tag } from '../util.js';
 
 // Every OSM building footprint extruded with its levels, a plinth that follows the terrain,
 // window facades and hipped / gable / flat roofs from a rectangle decomposition of the footprint.
@@ -132,6 +132,14 @@ export function makeBuildingMaterials() {
     roofGalv: new THREE.MeshStandardMaterial({ map: TEX.roofGalv, normalMap: TEX.roofCorrN, roughnessMap: TEX.roofGalvRM, metalnessMap: TEX.roofGalvRM, roughness: 1, metalness: 1, vertexColors: true, side: THREE.DoubleSide }),
     roofRust: new THREE.MeshStandardMaterial({ map: TEX.roofRust, normalMap: TEX.roofCorrN, roughnessMap: TEX.roofRustRM, metalnessMap: TEX.roofRustRM, roughness: 1, metalness: 1, vertexColors: true, side: THREE.DoubleSide }),
     brick: M.brick,
+    // (V137) the export's walls, which have their windows cut into them (openWall): the plain wall, the frames, the sill
+    ...(TAG.on ? {
+      cut: { house: facade('wallHouse', { noWin: true, name: 'Tencuiala' }), houseB: facade('wallHouse', { noWin: true, name: 'Tencuiala' }), block: facade('wallBlock', { noWin: true, name: 'Perete bloc' }),
+        wood: facade('wallWood', { noWin: true, name: 'Perete de lemn' }), shingle: facade('facadeShingleP', { noWin: true, name: 'Perete de sindrila' }), stamped: facade('wallStamped', { noWin: true, name: 'Tencuiala stampilata' }) },
+      frameWhite: new THREE.MeshStandardMaterial({ name: 'Tamplarie alba', color: 0xeeeeea, roughness: 0.35 }),
+      frameBrown: new THREE.MeshStandardMaterial({ name: 'Tamplarie maro', color: 0x684630, roughness: 0.35 }),
+      sill: new THREE.MeshStandardMaterial({ name: 'Pervaz', color: 0xcdcdc8, roughness: 0.5 }),
+    } : null),
     // the eaves (eaves()): planed boards tinted per house, the gutters and downpipes painted sheet
     trim: Object.assign(facade('facadeWoodP'), { name: 'eaves' }),
     gutter: new THREE.MeshStandardMaterial({ name: 'gutters', roughness: 0.45, metalness: 0.4, vertexColors: true, side: THREE.DoubleSide }),
@@ -307,7 +315,12 @@ export function buildBuildings(B, world, mats, detailR = 1200) {
     let wk = o.wall === 'woodDark' ? 'wood' : o.wall === 'shingle' ? 'shingle' : o.wall === 'stampedGray' || o.wall === 'stampedDark' ? 'stamped' : isBlock ? 'block' : (isInd || isShed) ? 'ind' : 'house';
     // brown wood-look window frames on about a third of the houses (the photos), on the photographed ones as seen
     if (wk === 'house' && (o.frame ? o.frame === 'woodDark' : r2() < 0.35)) wk = 'houseB';
-    const near = !!b.o || P[0][0] * P[0][0] + P[0][1] * P[0][1] < detailR * detailR;
+    // (V137) the export: the houses round the photographed places whole, each an object of its own, its origin in the middle of
+    // its main part and its axes along the walls; the others one object per square kilometre
+    const own = TAG.on && TAG.core(b.r[0]?.[0] ?? P[0][0], b.r[0]?.[1] ?? P[0][1]);
+    if (own) tag('Case', houseName(b), { at: { x: b.r[0]?.[0] ?? P[0][0], y: b.y0, z: b.r[0]?.[1] ?? P[0][1], rot: -(b.r[0]?.[4] ?? 0) }, osm: b.id });
+    else tag('Case departe', 'Case', { tile: 1000 });
+    const near = TAG.on ? own : !!b.o || P[0][0] * P[0][0] + P[0][1] * P[0][1] < detailR * detailR;
     const wallMat = mats[wk];
     const bayW = TEX[FKEY[wk]].userData.W;
     const floorH = TEX[FKEY[wk]].userData.Hf;
@@ -333,7 +346,8 @@ export function buildBuildings(B, world, mats, detailR = 1200) {
       if (L < 2.1 || isShed) { u0 = 0.02; u1 = 0.02 + Math.min(0.14, L / bayW * 0.14); }
       else u1 = Math.max(1, Math.round(L / bayW));
       const vTop = (top - floor0) / floorH;
-      B.quad(wallMat, A[0], A[1], C[0], C[1], floor0, top, floor0, top, u0, u1, 0, vTop, 0, vTop, wc, { bld });
+      if (own && u0 === 0 && mats.cut?.[wk]) openWall(B, mats, wk, A, C, L, floor0, top, u1, wc);
+      else B.quad(wallMat, A[0], A[1], C[0], C[1], floor0, top, floor0, top, u0, u1, 0, vTop, 0, vTop, wc, { bld });
       // plinth / foundation following the terrain
       B.quad(o.plinth === 'stoneCladding' ? mats.stone : o.plinth === 'brown' ? mats.plinthBrown : mats.plinth, A[0], A[1], C[0], C[1], base, floor0, base, floor0, 0, L, 0, floor0 - base, 0, floor0 - base, null, { noCast: true });
       world.addStatic(new world.Box((A[0] + C[0]) / 2, (A[1] + C[1]) / 2, L / 2, 0.2, Math.atan2(-(C[1] - A[1]), C[0] - A[0]), base - 2, top + 6, 'house'));
@@ -408,7 +422,7 @@ export function buildBuildings(B, world, mats, detailR = 1200) {
         gutter: gutHex === 0 ? null : gutHex === -1 ? rc : col(gutHex), base: b.y0,
         inside: (x, z) => inPoly(P, x, z),
       };
-      const gableMat = woodGable ? mats.trim : wk === 'shingle' ? mats.shinglePlain : mats.house;
+      const gableMat = woodGable ? mats.trim : own ? mats.cut[wk] ?? mats.cut.house : wk === 'shingle' ? mats.shinglePlain : mats.house;
       const gableColor = woodGable ? col(OVR_TRIM[o.gableTrim] ?? (trimHex > 0 ? trimHex : 0x4a3124)) : wc;
       let f0 = null;
       const fs = [];
@@ -490,7 +504,82 @@ export function buildBuildings(B, world, mats, detailR = 1200) {
       fronts.push({ side: cx > 0 ? 1 : -1, z0: cz - 3, z1: cz + 3, x: best[0], drop: new THREE.Vector3(best[0], top - 0.3, best[1]) });
     }
   }
+  tag();
   return { fronts, stats };
+}
+// (V137) the export's wall from A to C (seen from outside, left to right): the windows its facade picture draws, one per bay
+// and floor, cut into it as real ones - the reveal 12 cm deep, the frame set back 6 cm with two casements, the glass behind
+// it, a sill, the shutter's box over it where the picture has one. The wall is a clean grid of quads: no T-junctions
+function openWall(B, mats, wk, A, C, L, y0, y1, bays, wc) {
+  const { W, Hf, win: [ww, wh, sill], shutter, frame } = TEX[FKEY[wk]].userData, wall = mats.cut[wk];
+  const tx = (C[0] - A[0]) / L, tz = (C[1] - A[1]) / L, nx = -tz, nz = tx, bay = L / bays, w = ww * bay / W;
+  const fm = frame[0] > 180 ? mats.frameWhite : mats.frameBrown;
+  // a quad in the wall's frame ([along, up, out] each, counter-clockwise seen from its front) with its normal n in it
+  const face = (m, q, n, uv, col = null) => {
+    const N = [tx * n[0] + nx * n[2], n[1], tz * n[0] + nz * n[2]], pos = [], nrm = [], U = [];
+    for (const k of [0, 1, 2, 0, 2, 3]) { const [s, y, d] = q[k]; pos.push(A[0] + tx * s + nx * d, y, A[1] + tz * s + nz * d); nrm.push(...N); U.push(uv ? uv[k][0] : 0, uv ? uv[k][1] : 0); }
+    B.tris(m, pos, nrm, U, col);
+  };
+  const front = (m, a, b, c, d, z, uv, col) => face(m, [[a, c, z], [b, c, z], [b, d, z], [a, d, z]], [0, 0, 1], uv, col);
+  const wuv = (s, y) => [s / L * bays, (y - y0) / Hf];
+  const xs = [0], ys = [y0], wins = [];
+  for (let i = 0; i < bays; i++) { const c = (i + 0.5) * bay; xs.push(c - w / 2, c + w / 2); }
+  xs.push(L);
+  for (let j = 0; y0 + j * Hf + sill + 0.45 < y1; j++) { const b = y0 + j * Hf + sill; ys.push(b, Math.min(b + wh, y1 - 0.05)); }
+  ys.push(y1);
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {
+    const a = xs[i], b = xs[i + 1], c = ys[j], d = ys[j + 1];
+    if (i % 2 && j % 2) { wins.push([a, b, c, d]); continue; }
+    if (b - a > 1e-4 && d - c > 1e-4) front(wall, a, b, c, d, 0, [wuv(a, c), wuv(b, c), wuv(b, d), wuv(a, d)], wc);
+  }
+  const R = 0.12, zf = -0.06, zg = -0.095, fr = 0.075, mu = 0.034;
+  for (const [a, b, c, d] of wins) {
+    // the reveal: its sides and head, in the wall's own finish
+    face(wall, [[a, c, 0], [a, c, -R], [a, d, -R], [a, d, 0]], [1, 0, 0], [wuv(a, c), wuv(a + R, c), wuv(a + R, d), wuv(a, d)], wc);
+    face(wall, [[b, c, -R], [b, c, 0], [b, d, 0], [b, d, -R]], [-1, 0, 0], [wuv(b - R, c), wuv(b, c), wuv(b, d), wuv(b - R, d)], wc);
+    face(wall, [[a, d, -R], [b, d, -R], [b, d, 0], [a, d, 0]], [0, -1, 0], [wuv(a, d - R), wuv(b, d - R), wuv(b, d), wuv(a, d)], wc);
+    // the frame's face, its inner edges back to the glass, the glass itself
+    const m = (a + b) / 2, x = [[a + fr, m - mu], [m + mu, b - fr]], yb = c + fr, yt = d - fr;
+    front(fm, a, b, c, yb, zf); front(fm, a, b, yt, d, zf);
+    front(fm, a, a + fr, yb, yt, zf); front(fm, b - fr, b, yb, yt, zf); front(fm, m - mu, m + mu, yb, yt, zf);
+    for (const [p, q] of x) {
+      face(fm, [[p, yb, zf], [p, yb, zg], [p, yt, zg], [p, yt, zf]], [1, 0, 0]);
+      face(fm, [[q, yb, zg], [q, yb, zf], [q, yt, zf], [q, yt, zg]], [-1, 0, 0]);
+      face(fm, [[p, yb, zf], [q, yb, zf], [q, yb, zg], [p, yb, zg]], [0, 1, 0]);
+      face(fm, [[p, yt, zg], [q, yt, zg], [q, yt, zf], [p, yt, zf]], [0, -1, 0]);
+      const gu = (s) => (s - a) / (b - a), gv = (y) => (y - c) / (d - c);
+      front(M.windowCurtain, p, q, yb, yt, zg, [[gu(p), gv(yb)], [gu(q), gv(yb)], [gu(q), gv(yt)], [gu(p), gv(yt)]]);
+    }
+    // a box standing out of the wall (its back left open): the sill, the shutter's
+    const box = (mt, x0, x1, h0, h1, z0, z1) => {
+      front(mt, x0, x1, h0, h1, z1);
+      face(mt, [[x0, h1, z1], [x1, h1, z1], [x1, h1, z0], [x0, h1, z0]], [0, 1, 0]);
+      face(mt, [[x0, h0, z0], [x1, h0, z0], [x1, h0, z1], [x0, h0, z1]], [0, -1, 0]);
+      face(mt, [[x0, h0, z0], [x0, h0, z1], [x0, h1, z1], [x0, h1, z0]], [-1, 0, 0]);
+      face(mt, [[x1, h0, z1], [x1, h0, z0], [x1, h1, z0], [x1, h1, z1]], [1, 0, 0]);
+    };
+    face(mats.sill, [[a, c + 0.005, 0], [b, c + 0.005, 0], [b, c + 0.005, zf], [a, c + 0.005, zf]], [0, 1, 0]);   // (its part in the reveal)
+    box(mats.sill, a - 0.04, b + 0.04, c - 0.03, c + 0.005, 0, 0.05);
+    if (shutter && d + 0.19 < y1) box(fm, a, b, d, d + 0.18, 0, 0.045);
+  }
+}
+// (V137) a house's name in the export: its number and street, else what it is
+const KIND = { garage: 'Garaj', garages: 'Garaje', shed: 'Magazie', industrial: 'Hala', warehouse: 'Depozit', apartments: 'Bloc', church: 'Biserica', school: 'Scoala', retail: 'Magazin', commercial: 'Cladire comerciala' };
+function houseName(b) {
+  const x = b.r[0]?.[0] ?? b.p[0], z = b.r[0]?.[1] ?? b.p[1], st = nearestStreet(x, z);
+  return b.name || (KIND[b.b] ?? 'Casa') + (st ? ' ' + st : '') + (b.no ? ' ' + b.no : '');
+}
+function nearestStreet(x, z) {
+  let best = '', bd = 60;
+  for (const r of GEO.roads) {
+    if (!r.n || r.tu) continue;
+    for (let i = 0; i < r.p.length - 2; i += 2) {
+      const ax = r.p[i], az = r.p[i + 1], dx = r.p[i + 2] - ax, dz = r.p[i + 3] - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - t * dx, z - az - t * dz);
+      if (d < bd) { bd = d; best = r.n; }
+    }
+  }
+  return best;
 }
 
 function inPoly(P, x, z) {

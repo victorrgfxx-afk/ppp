@@ -35,7 +35,7 @@ export function dormant(m) {
 export const FOLIAGE = { toamna: 0.5, vara: 0 };
 
 // per leaf material: two colours a tree picks between (sRGB hex, brightness over its green), how early it turns
-const PAL = {
+export const PAL = {
   leavesBeech: [[0xb07430, 1.45], [0xc0983a, 1.8], 1.0],
   leavesHornbeam: [[0xc8b03c, 2.0], [0xa88a3c, 1.6], 1.05],
   leavesOak: [[0x8c7a3c, 1.25], [0x96602e, 1.15], 0.7],
@@ -47,7 +47,7 @@ const PAL = {
 };
 const LUM = new THREE.Vector3(0.2126, 0.7152, 0.0722);
 // (a colour of unit luminance, linear, and the gain in w)
-const hue = ([hex, gain]) => { const c = new THREE.Color(hex); const l = c.r * LUM.x + c.g * LUM.y + c.b * LUM.z; return new THREE.Vector4(c.r / l, c.g / l, c.b / l, gain); };
+export const hue = ([hex, gain]) => { const c = new THREE.Color(hex); const l = c.r * LUM.x + c.g * LUM.y + c.b * LUM.z; return new THREE.Vector4(c.r / l, c.g / l, c.b / l, gain); };
 
 // the colour change in a compiled shader: after the texture and the instance colour; only where the texel is green
 // (bark, twigs, the yellow leaves of the hand-placed autumn trees stay as they are)

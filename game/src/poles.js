@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { M } from './materials.js';
-import { boxGeo, cylGeo, mat } from './util.js';
+import { boxGeo, cylGeo, mat, tagged } from './util.js';
 import { baseHeight } from './config.js';
 import { inCommune } from './geo/data.js';
 
 // Concrete utility poles (Romanian SC/SE type), insulators, LED street lamps, sagging wires.
 
-export function concretePole(batch, world, x, z, { h = 10, type = 'SC', lamp = 0, ry = 0, round = false, paint = false } = {}) {
+export const concretePole = (batch, world, x, z, o = {}) => tagged('Stalpi si cabluri', o.type === 'MV' ? 'Stalp medie tensiune' : 'Stalp joasa tensiune', () => poleParts(batch, world, x, z, o),
+  { at: { x, y: baseHeight(z) + (x > 0 ? 0.13 : 0.04), z, rot: o.ry ?? 0 } });
+function poleParts(batch, world, x, z, { h = 10, type = 'SC', lamp = 0, ry = 0, round = false, paint = false } = {}) {
   const y = baseHeight(z) + (x > 0 ? 0.13 : 0.04);
   const w0 = type === 'MV' ? 0.32 : 0.26, d0 = type === 'MV' ? 0.26 : 0.19;
   // tapered rectangular shaft (or a round spun-concrete one, photo 18)

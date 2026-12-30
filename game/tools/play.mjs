@@ -37,7 +37,7 @@ const walkTo = (x, z, max = 900) => {
 };
 `;
 
-export async function openGame({ quality = 'low', weather = 'senin', hour = 15, width = 1280, height = 720, offline = false, log = console.log } = {}) {
+export async function openGame({ quality = 'low', weather = 'senin', hour = 15, width = 1280, height = 720, offline = false, query = '', log = console.log } = {}) {
   const b = await chromium.launch(browser());
   const page = await b.newPage({ viewport: { width, height } });
   page.setDefaultTimeout(1200000);
@@ -64,7 +64,7 @@ export async function openGame({ quality = 'low', weather = 'senin', hour = 15, 
     };
   }, { quality, weather, hour });
   const t0 = Date.now();
-  await page.goto(url());
+  await page.goto(url('index.html' + query));            // (query: '?export', the world as separate things: src/export/)
   await page.waitForFunction(() => window.__game || document.getElementById('loader').classList.contains('err'), null, { polling: 500 });
   if (!(await page.evaluate(() => !!window.__game))) throw new Error('jocul nu s-a încărcat: ' + (await page.textContent('#loadText')) + '\n' + errors.join('\n'));
   await page.evaluate(() => { window.__clock.hold(); window.__game.begin(); });

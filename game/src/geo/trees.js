@@ -431,8 +431,8 @@ export function buildTrees(scene, world, renderer, quality) {
     forest,
     setWinter,
     firSource,
-    // everything the Unreal export needs (tools/export-unreal.mjs): the models and every mapped tree as placed here
-    exportData: { TYPES, models, count, X, Y, Z, R, S, V, TY },
+    // everything the export to Blender and Unreal needs (src/export/): the models and every mapped tree as placed here
+    exportData: { TYPES, models, variants, varOf, count, X, Y, Z, R, S, V, TY },
     update(camPos) {
       forest.update(camPos);
       for (const f of farList) f.im.visible = Math.hypot(f.c.x - camPos.x, f.c.z - camPos.z) - f.r < farCull;

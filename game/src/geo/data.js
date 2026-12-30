@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TAG } from '../util.js';
 
 // Real-world dataset produced by geo/build_geo.py (OSM + DEM + Sentinel-2), in game metres:
 // +x towards NW, +z along Strada Gării towards NE, y up (0 = street level in front of the house).
@@ -379,7 +380,7 @@ export class GeoBuilder {
     Object.assign(this, { chunk, farChunk, inner, cull }); this.groups = new Map(); this.cullFor = new Map();
   }
   _grp(material, cx, cz, opts, size) {
-    const key = material.uuid + '|' + size + '|' + cx + '|' + cz + (opts.noCast ? 'n' : '');
+    const key = material.uuid + '|' + size + '|' + cx + '|' + cz + (opts.noCast ? 'n' : '') + (TAG.cur ? '#' + TAG.cur.id : '');
     let g = this.groups.get(key);
     if (!g) { g = { material, opts, p: new FBuf(), n: new FBuf(), uv: new FBuf(), c: new FBuf(), hasColor: false }; this.groups.set(key, g); }
     return g;
@@ -387,9 +388,11 @@ export class GeoBuilder {
   // add a triangle list: pos [x,y,z,...], nrm [...], uv [...], color [r,g,b] optional for all verts
   tris(material, pos, nrm, uv, color = null, opts = {}) {
     if (!pos.length) return;
-    const size = Math.max(Math.abs(pos[0]), Math.abs(pos[2])) < this.inner ? this.chunk : this.farChunk;
-    const cx = Math.floor(pos[0] / size), cz = Math.floor(pos[2] / size);
+    const T = TAG.cur;                                      // (V137: the export's objects: whole, or by their own squares)
+    const size = T ? T.tile ?? Infinity : Math.max(Math.abs(pos[0]), Math.abs(pos[2])) < this.inner ? this.chunk : this.farChunk;
+    const cx = T && !T.tile ? 0 : Math.floor(pos[0] / size), cz = T && !T.tile ? 0 : Math.floor(pos[2] / size);
     const g = this._grp(material, cx, cz, opts, size);
+    if (T && !g.tag) g.tag = T.tile ? { ...T, cx, cz } : T;
     g.p.add(pos); g.n.add(nrm); g.uv.add(uv);
     const nv = pos.length / 3;
     // (V120) the building's code (geo/buildings.js houseCode: its windows lit at night, its phase), per vertex
@@ -435,6 +438,7 @@ export class GeoBuilder {
       m.matrixAutoUpdate = false;
       if (g.opts.noAO) m.userData.noAO = true;
       m.userData.cull = this.cullFor.get(g.material) ?? this.cull;
+      if (g.tag) { m.userData.tag = g.tag; m.userData.cull = 0; m.visible = false; }   // (V137: for the export only: not drawn)
       parent.add(m);
       meshes.push(m);
     }

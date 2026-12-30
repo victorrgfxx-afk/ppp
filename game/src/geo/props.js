@@ -3,6 +3,7 @@ import { GEO, heightAt, holeFlag, inCommune } from './data.js';
 import { postSpot, onRoad } from './roadbed.js';
 import { TEX } from '../textures.js';
 import { M } from '../materials.js';
+import { placed } from '../util.js';
 
 // Street fences in front of the lots, village utility poles with street lamps, the 110 kV line
 // (towers at the mapped positions), minor lines, and all overhead wires (as line segments).
@@ -94,23 +95,26 @@ function concretePoleGeo(B, mats, x, z, n, lampSide) {
   g.rotateY(Math.PI / 4);
   g.translate(0, h / 2 - 0.3, 0);
   const T = new THREE.Matrix4().makeRotationY(Math.atan2(-n[1], n[0])).setPosition(x, y, z);
-  B.geo(mats.pole, g, T);
-  const arm = new THREE.BoxGeometry(1.5, 0.08, 0.08); arm.translate(0, h - 0.8, 0);
-  B.geo(mats.metal, arm, T);
-  for (const ox of [-0.65, 0, 0.65]) {
-    const ins = new THREE.CylinderGeometry(0.04, 0.05, 0.16, 6); ins.translate(ox, h - 0.66, 0);
-    B.geo(mats.insulator, ins, T);
+  const lp = lampSide ? new THREE.Vector3(lampSide * 1.3, h - 2.27, 0).applyMatrix4(T) : null;
+  if (lp) {
+    // (V120) a lamp of the commune of Poiana Câmpina: its own glass, dark when its power is cut (power.js, main.js)
+    lp.commune = inCommune(lp.x, lp.z);
+    LAMPS.push(lp);
   }
-  if (lampSide) {
+  placed('Stalpi si cabluri', 'Stalp de beton' + (lampSide > 0 ? ' cu lampa' : lampSide < 0 ? ' cu lampa (stanga)' : ''), T, (T) => {
+    B.geo(mats.pole, g, T);
+    const arm = new THREE.BoxGeometry(1.5, 0.08, 0.08); arm.translate(0, h - 0.8, 0);
+    B.geo(mats.metal, arm, T);
+    for (const ox of [-0.65, 0, 0.65]) {
+      const ins = new THREE.CylinderGeometry(0.04, 0.05, 0.16, 6); ins.translate(ox, h - 0.66, 0);
+      B.geo(mats.insulator, ins, T);
+    }
+    if (!lp) return;
     const la = new THREE.BoxGeometry(1.3, 0.05, 0.05); la.translate(lampSide * 0.62, h - 2.2, 0);
     B.geo(mats.metal, la, T);
     const head = new THREE.BoxGeometry(0.5, 0.07, 0.22); head.translate(lampSide * 1.3, h - 2.22, 0);
-    // (V120) a lamp of the commune of Poiana Câmpina: its own glass, dark when its power is cut (power.js, main.js)
-    const lp = new THREE.Vector3(lampSide * 1.3, h - 2.27, 0).applyMatrix4(T);
-    lp.commune = inCommune(lp.x, lp.z);
     B.geo(lp.commune ? mats.lampC : mats.lamp, head, T);
-    LAMPS.push(lp);
-  }
+  });
   return { top: y + h - 0.6, y, T };
 }
 
@@ -119,28 +123,30 @@ function towerGeo(B, mats, x, z, ang) {
   const y = heightAt(x, z);
   const T = new THREE.Matrix4().makeRotationY(ang).setPosition(x, y, z);
   const H = 29;
-  const leg = (sx, sz) => {
-    const p0 = new THREE.Vector3(sx * 2.4, 0, sz * 2.4), p1 = new THREE.Vector3(sx * 0.6, H * 0.8, sz * 0.6);
-    const d = new THREE.Vector3().subVectors(p1, p0), L = d.length();
-    const g = new THREE.BoxGeometry(0.14, L, 0.14);
-    g.translate(0, L / 2, 0);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-    g.translate(p0.x, p0.y, p0.z);
-    B.geo(mats.tower, g, T);
-  };
-  leg(1, 1); leg(1, -1); leg(-1, 1); leg(-1, -1);
-  // horizontal/diagonal bracing rings
-  for (let k = 0; k < 7; k++) {
-    const yy = k * H * 0.8 / 7 + 1, w = 2.4 - (2.4 - 0.6) * yy / (H * 0.8);
-    for (const [sx, sz, rx] of [[0, 1, 0], [0, -1, 0], [1, 0, 1], [-1, 0, 1]]) {
-      const g = new THREE.BoxGeometry(rx ? 0.08 : w * 2, 0.08, rx ? w * 2 : 0.08);
-      g.translate(sx * w, yy, sz * w);
-      B.geo(mats.tower, g, T);
-    }
-  }
-  const top = new THREE.BoxGeometry(0.5, H * 0.2, 0.5); top.translate(0, H * 0.9, 0); B.geo(mats.tower, top, T);
   const arms = [[H * 0.62, 3.2], [H * 0.74, 4.2], [H * 0.86, 3.2]];
-  for (const [yy, w] of arms) { const g = new THREE.BoxGeometry(w * 2, 0.35, 0.5); g.translate(0, yy, 0); B.geo(mats.tower, g, T); }
+  placed('Stalpi si cabluri', 'Stalp de inalta tensiune 110 kV', T, (T) => {
+    const leg = (sx, sz) => {
+      const p0 = new THREE.Vector3(sx * 2.4, 0, sz * 2.4), p1 = new THREE.Vector3(sx * 0.6, H * 0.8, sz * 0.6);
+      const d = new THREE.Vector3().subVectors(p1, p0), L = d.length();
+      const g = new THREE.BoxGeometry(0.14, L, 0.14);
+      g.translate(0, L / 2, 0);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+      g.translate(p0.x, p0.y, p0.z);
+      B.geo(mats.tower, g, T);
+    };
+    leg(1, 1); leg(1, -1); leg(-1, 1); leg(-1, -1);
+    // horizontal/diagonal bracing rings
+    for (let k = 0; k < 7; k++) {
+      const yy = k * H * 0.8 / 7 + 1, w = 2.4 - (2.4 - 0.6) * yy / (H * 0.8);
+      for (const [sx, sz, rx] of [[0, 1, 0], [0, -1, 0], [1, 0, 1], [-1, 0, 1]]) {
+        const g = new THREE.BoxGeometry(rx ? 0.08 : w * 2, 0.08, rx ? w * 2 : 0.08);
+        g.translate(sx * w, yy, sz * w);
+        B.geo(mats.tower, g, T);
+      }
+    }
+    const top = new THREE.BoxGeometry(0.5, H * 0.2, 0.5); top.translate(0, H * 0.9, 0); B.geo(mats.tower, top, T);
+    for (const [yy, w] of arms) { const g = new THREE.BoxGeometry(w * 2, 0.35, 0.5); g.translate(0, yy, 0); B.geo(mats.tower, g, T); }
+  });
   const pts = [];
   const v = new THREE.Vector3();
   for (const [yy, w] of arms) for (const s of [-1, 1]) { v.set(s * w, yy - 1.6, 0).applyMatrix4(T); pts.push(v.clone()); }

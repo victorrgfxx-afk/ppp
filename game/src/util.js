@@ -102,6 +102,43 @@ export function prismGeo(pts, depth) {
   return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
 }
 
+// ---------- (V137) what is being built, for the export to Blender and Unreal (src/export/) ----------
+// In the game everything standing is merged by material: few draw calls, no objects. Opened for the export (?export in the
+// address), each thing keeps its own pieces apart, under a group and a name: TAG.cur, read by Batcher (below) and by
+// GeoBuilder (geo/data.js). Off in the game: every call below then only runs fn
+export const TAG = { on: false, cur: null, n: 0, models: new Map() };
+// opt: at = { x, y, z, rot } its origin (else the middle of its foot); tile = one object per square of that many metres
+// (roads, fences: things with no single one of them); join = all under this name are one object (a street of several ways);
+// own = what is tagged inside keeps this group (the user's house)
+const JOINED = new Map();
+const tagId = (group, name, opt) => {
+  if (!opt?.join && !opt?.tile) return ++TAG.n;
+  const k = group + '|' + name;
+  if (!JOINED.has(k)) JOINED.set(k, ++TAG.n);
+  return JOINED.get(k);
+};
+export function tagged(group, name, fn, opt) {
+  if (!TAG.on) return fn();
+  const prev = TAG.cur;
+  TAG.cur = { id: tagId(prev?.own ? prev.group : group, name, opt), group: prev?.own ? prev.group : group, name, ...opt, ...(prev?.own ? { own: true } : null) };
+  try { return fn(); } finally { TAG.cur = prev; }
+}
+// the same for code that runs on: from here to the next call
+export function tag(group = null, name = '', opt = null) { if (TAG.on) TAG.cur = group ? { id: tagId(group, name, opt), group, name, ...opt } : null; }
+// many of one kind, each placed by a matrix (a pole): in the export one model and the places it stands at
+export function placed(group, name, T, build) {
+  if (!TAG.on) return build(T);
+  const key = group + '|' + name;
+  let m = TAG.models.get(key);
+  if (!m) {
+    m = { group, name, T: [] }; TAG.models.set(key, m);
+    const prev = TAG.cur;
+    TAG.cur = { id: ++TAG.n, group, name, model: key, at: { x: 0, y: 0, z: 0, rot: 0 } };
+    try { build(new THREE.Matrix4()); } finally { TAG.cur = prev; }
+  }
+  m.T.push(T.clone());
+}
+
 // ---------- batching (merges static geometry per material => few draw calls) ----------
 const KEEP = ['position', 'normal', 'uv', 'color'];
 export class Batcher {
@@ -112,9 +149,9 @@ export class Batcher {
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     if (!g.attributes.normal) g.computeVertexNormals();
     if (matrix) g.applyMatrix4(matrix);
-    const key = material.uuid + (opts.noShadow ? '_ns' : '') + (opts.noCast ? '_nc' : '');
+    const key = material.uuid + (opts.noShadow ? '_ns' : '') + (opts.noCast ? '_nc' : '') + (TAG.cur ? '#' + TAG.cur.id : '');
     let grp = this.groups.get(key);
-    if (!grp) { grp = { material, geos: [], opts }; this.groups.set(key, grp); }
+    if (!grp) { grp = { material, geos: [], opts, tag: TAG.cur }; this.groups.set(key, grp); }
     grp.geos.push(g);
     return g;
   }
@@ -130,7 +167,7 @@ export class Batcher {
       }
       // Optionally split into spatial chunks along Z so frustum culling helps.
       let buckets = [grp.geos];
-      if (chunk > 0 && grp.geos.length > 1) {
+      if (chunk > 0 && grp.geos.length > 1 && !grp.tag) {
         const map = new Map();
         for (const g of grp.geos) {
           g.computeBoundingSphere();
@@ -150,6 +187,7 @@ export class Batcher {
         mesh.receiveShadow = !grp.opts.noShadow;
         mesh.matrixAutoUpdate = false;
         if (grp.opts.noAO) mesh.userData.noAO = true;
+        if (grp.tag) { mesh.userData.tag = grp.tag; mesh.visible = false; }   // (V137: for the export only: not drawn)
         parent.add(mesh);
         meshes.push(mesh);
       }

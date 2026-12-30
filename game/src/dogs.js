@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M } from './materials.js';
-import { WIND, damp } from './util.js';
+import { WIND, damp, TAG, tag } from './util.js';
 
 // The two dogs from photos 15 and 16. Bodies are signed-distance sculptures (ellipsoids and
 // tapered capsules blended with a smooth minimum) meshed with surface nets; the coat is a stack of
@@ -371,6 +371,7 @@ function gardenDetails(scene, world, x0, z0, y) {
     for (const g of gs) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     const mesh = new THREE.Mesh(mergeGeometries(gs), m);
     mesh.castShadow = true; mesh.receiveShadow = true;
+    if (TAG.on) { tag('Casa 123H', m === rose || m === leaf ? 'Trandafiri' : m === green || m === rag || m === M.cable ? 'Stalpi de rufe' : 'Festuca', { join: true }); mesh.userData.tag = TAG.cur; tag(); }   // (V137: the export's names)
     scene.add(mesh);
   }
 }

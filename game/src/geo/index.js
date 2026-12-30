@@ -38,6 +38,7 @@ import { prepareSonda } from './sonda.js';
 import { prepareMagazie } from './magazie.js';
 import { prepareReleu } from './releu.js';
 import { buildWagons } from './wagons.js';
+import { tag } from '../util.js';
 import { addOutbuildings } from './anexe.js';
 import { addFootprints } from './amprente.js';
 
@@ -123,12 +124,15 @@ export function buildGeoWorld(scene, world, quality, renderer, gt, log = () => {
   paintGravelBed(gt.splat);                             // the Prahova's gravel bed (the drone photos: bare at low water)
   if (GEO.W && gt.splatW) paintLawns(gt.splatW, GEO.W.ext);        // the lots in the world grid too (Strada Mihai Viteazul)
   const rm = makeRoadMaterials();
+  tag('Drumuri', 'Drumuri', { tile: 1000 });                // (V137: the export's groups)
   buildRoads(B, world, rm);
+  tag('Drumuri', 'Taluzuri', { tile: 1000 });
   buildBanks(B, GEO.roadPlan, terrain);                 // the ground's own surface down from a road's edge where it still falls away
   // walkable surfaces of the landmarks (courts, raised sidewalks) take part in the ground height like bridge decks
   for (const l of landmarks) if (l && l.surface && l.bbox) GEO.bridges.push({ fn: l.surface, ...l.bbox, P: [], y: [], w: 0 });
   const lines = [];
   for (const l of landmarks) if (l && l.wires) for (const v of l.wires) lines.push(v);
+  tag('Cale ferata', 'Cale ferata', { tile: 1000 });
   buildRail(B, lines, rm);
   const wagons = buildWagons(B, world);                   // the freight wagons on the station's sidings (the drone photos)
   const pm = makePropMaterials();
@@ -136,7 +140,9 @@ export function buildGeoWorld(scene, world, quality, renderer, gt, log = () => {
   const small = [pm.pole, pm.lamp, pm.lampC, pm.insulator, pm.metal, rm.marking, rm.shoulder];
   for (const f of pm.fences) for (const m of [f.m, f.base].flat()) if (m) small.push(m);
   for (const m of small) B.cullFor.set(m, m === rm.shoulder ? 3000 : 1600);
+  tag('Garduri pe harta', 'Garduri', { tile: 500 });
   const nFences = buildFences(B, world, pm);
+  tag();
   const pw = buildPower(B, world, pm, scene);
   for (const v of pw.wires) lines.push(v);
   addWires(scene, lines, pm);

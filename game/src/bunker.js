@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HOLE } from './geo/terrain.js';
+import { TAG } from './util.js';
 
 // (V128) Postul 7: an operations centre under the meadow of the hill of the cross, a few metres from the Maybach. The way
 // in is its emergency exit, as V126 had it: a steel hatch in a concrete collar flush with the grass (E opens it), a
@@ -479,6 +480,7 @@ export class Bunker {
     lg.push(G.cyl(0.03, 0.05, 0.25, 0.035, -ld, 'y'), G.cyl(0.008, 0.14, 0.25, 0.07, -ld, 'x'));
     for (const hx of [-lw + 0.1, lw - 0.1]) lg.push(G.cyl(0.022, 0.12, hx, 0.0, 0, 'x'));
     const lm = new THREE.Mesh(merge(lg), steel); lm.castShadow = lm.receiveShadow = true; lid.add(lm);
+    lid.userData.part = 'Capacul trapei';
     lid.position.set(0, 0.03, ld); this.group.add(lid);
     this.lidG = lid;
   }
@@ -489,6 +491,8 @@ export class Bunker {
     this.built = true;
     this.tex = { conc: concTex(11), paint: paintTex(13), tile: tileTex(17, false), perf: tileTex(19, true), polish: polishTex(23) };
     this.rooms = new THREE.Group(); this.group.add(this.rooms);
+    // (V137) for the export (src/export/scene3d.js): each mesh knows the part it belongs to
+    if (TAG.on) { const put = this.rooms.add, self = this; this.rooms.add = function (...list) { for (const o of list) o.userData.part ??= self.part; return put.apply(this, list); }; }
     this.galvM = bkMat({ color: 0x9aa0a6, roughness: 0.45, metalness: 0.75 });
     const T = this.tex, yF = -this.depth, yS = yF + SAS.h, yR = yF + ROOM.h;
     // (the walls' patterns start at the floor's height)
@@ -497,6 +501,7 @@ export class Bunker {
     for (const t of [T.polish]) for (const m of [t.map, t.nmap]) m.repeat.set(0.5, 0.5);
     // (the tiles' grid on the room's: its joints at x = +-0.3 + 0.6 k, z = z0 + 0.6 k)
     for (const t of [T.tile, T.perf]) for (const m of [t.map, t.nmap]) { m.repeat.set(1 / 1.2, 1 / 1.2); m.offset.set(pm(-0.3 / 1.2, 1), pm(ROOM.z0 / 1.2, 1)); }
+    this.part = 'Putul';
     // the shaft: its walls (inside faces) down to the airlock's ceiling; a galvanised ladder on its near wall; an LED
     // strip down its corner; the cables up to the surface (power, a fibre)
     const concM = this.concM = bkMat({ color: 0xffffff, map: T.conc.map, normalMap: T.conc.nmap, roughness: 0.82 });
@@ -517,6 +522,7 @@ export class Bunker {
     add([G.cyl(0.004, -bot + 0.02, SH.x - 0.11, (bot + 0.02) / 2, SH.z - 0.05)], bkMat({ color: 0xe1c21c, roughness: 0.5 }), false);
     this.stripM = bkMat({ color: 0xffffff, emissive: 0xfff4e8, emissiveIntensity: 0, roughness: 0.4 });
     add(G.solid(-SH.x + 0.005, -SH.x + 0.02, yS, -0.15, SH.z - 0.03, SH.z - 0.005), this.stripM, false);
+    this.part = 'Sasul';
     // the airlock: architectural concrete; its far wall with the doorway; a sealed, power-floated floor
     const e = 0.02;
     const sasW = [...G.box(SAS.x0, SAS.x1, yF - e, yS + e, SAS.z0, SAS.z1, 'pxnxnz', true)];
@@ -526,6 +532,7 @@ export class Bunker {
     add([...G.box(SAS.x0 - e, SAS.x1 + e, yS - 0.001, yS, SH.z, SAS.z1 + e, 'ny'), ...G.box(SAS.x0 - e, -SH.x, yS - 0.001, yS, -SH.z - e, SH.z, 'ny'), ...G.box(SH.x, SAS.x1 + e, yS - 0.001, yS, -SH.z - e, SH.z, 'ny'),
       ...G.box(SAS.x0, SAS.x1, yS, yS + 0.3, SH.z, SAS.z1, 'py'), ...G.box(SAS.x0, -SH.x, yS, yS + 0.3, SAS.z0, SH.z, 'py'), ...G.box(SH.x, SAS.x1, yS, yS + 0.3, SAS.z0, SH.z, 'py')], concM);
     add([...G.box(SAS.x0 - e, SAS.x1 + e, yF, yF + 0.001, SAS.z0 - e, SAS.z1, 'py'), ...G.box(-DOOR.w / 2 - e, DOOR.w / 2 + e, yF, yF + 0.001, SAS.z1, ROOM.z0, 'py')], bkMat({ color: 0xffffff, map: T.polish.map, normalMap: T.polish.nmap, roughness: 0.38 }), false);
+    this.part = 'Camera';
     // the room: painted walls (the far one, behind the video wall, in dark acoustic panels), a black ceiling, the tiles
     const paintM = bkMat({ color: 0xffffff, map: T.paint.map, normalMap: T.paint.nmap, roughness: 0.75 });
     const roomW = G.box(ROOM.x0, ROOM.x1, yF - e, yR + e, ROOM.z0, ROOM.z1, 'pxnx', true);
@@ -557,10 +564,12 @@ export class Bunker {
     const greyM = bkMat({ color: 0xc9cdcf, roughness: 0.55, metalness: 0.2 });
     const alu = bkMat({ color: 0xa8adb3, roughness: 0.35, metalness: 0.8 });
     const red = bkMat({ color: 0xb01a14, roughness: 0.4, metalness: 0.3 });
+    this.part = 'Placi perforate';
     // ---- the perforated tiles in front of the racks (the cold aisle)
     const perfG = [];
     for (const sd of [-1, 1]) { const xa = sd * 1.5, xb = sd * 2.1; perfG.push(...G.box(Math.min(xa, xb), Math.max(xa, xb), yF + 0.0015, yF + 0.0016, ROW_Z0 - 0.15, ROW_END + 0.33, 'py')); }
     add(perfG, bkMat({ color: 0xffffff, map: T.perf.map, normalMap: T.perf.nmap, roughness: 0.5 }), false);
+    this.part = 'Tocul usii';
     // ---- the steel door: 90 x 200 cm, 14 cm thick, painted dark grey, two lever handles, its gasket; opened into the
     // airlock; a card reader beside it, its status light over it
     const door = this.doorG = new THREE.Group();
@@ -573,11 +582,13 @@ export class Bunker {
     for (const y of [0.25, DOOR.h - 0.25]) hd.push(G.cyl(0.045, 0.24, -0.02, y, -0.07));
     door.add(Object.assign(new THREE.Mesh(merge(hd), alu), { castShadow: true }));
     door.add(Object.assign(new THREE.Mesh(merge(G.solid(0.02, DOOR.w - 0.02, 0.02, DOOR.h - 0.02, 0, 0.012)), bkMat({ color: 0x0d0d0e, roughness: 0.9 })), { receiveShadow: true }));
+    door.userData.part = 'Usa de otel';
     door.position.set(-DOOR.w / 2, yF, SAS.z1); this.rooms.add(door);
     add([...G.solid(-DOOR.w / 2 - 0.06, -DOOR.w / 2, yF, yF + DOOR.h + 0.06, SAS.z1 - 0.03, SAS.z1), ...G.solid(DOOR.w / 2, DOOR.w / 2 + 0.06, yF, yF + DOOR.h + 0.06, SAS.z1 - 0.03, SAS.z1), ...G.solid(-DOOR.w / 2 - 0.06, DOOR.w / 2 + 0.06, yF + DOOR.h, yF + DOOR.h + 0.06, SAS.z1 - 0.03, SAS.z1)], alu);
     add(G.solid(DOOR.w / 2 + 0.14, DOOR.w / 2 + 0.22, yF + 1.12, yF + 1.26, SAS.z1 - 0.025, SAS.z1), black);
     this.statusM = bkMat({ color: 0x0a200e, emissive: 0x30ff70, emissiveIntensity: 2, roughness: 0.3 });
     add([...G.solid(DOOR.w / 2 + 0.165, DOOR.w / 2 + 0.195, yF + 1.22, yF + 1.235, SAS.z1 - 0.03, SAS.z1 - 0.024), ...G.solid(-0.06, 0.06, yF + DOOR.h + 0.1, yF + DOOR.h + 0.13, ROOM.z0, ROOM.z0 + 0.02)], this.statusM, false);
+    this.part = 'Lampi LED';
     // ---- the lights: LED lines over the aisle (two runs of three 1.5 m fittings), one across over the console, a round
     // fitting in the airlock; their diffusers glow (emissive), their light is the BK points (update)
     this.lineM = bkMat({ color: 0xffffff, emissive: 0xfff6ec, emissiveIntensity: 0, roughness: 0.3 });
@@ -598,6 +609,7 @@ export class Bunker {
     const exitT = paperTex(256, 96, (g, w, h) => { g.fillStyle = '#0d8a3c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `800 44px ${FONT}`; g.fillText('IEȘIRE', 66, 64); g.lineWidth = 7; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(34, 76); g.lineTo(34, 24); g.moveTo(18, 40); g.lineTo(34, 22); g.lineTo(50, 40); g.stroke(); });
     const exitM = bkMat({ color: 0x000000, emissive: 0xffffff, emissiveMap: exitT, emissiveIntensity: 1.4, roughness: 0.4 });
     add([G.plane(0.36, 0.135, 0, yF + DOOR.h + 0.3, R.z0 + 0.025), G.plane(0.36, 0.135, 0, yS - 0.2, SAS.z0 + 0.005)], exitM, false);
+    this.part = 'Rafturi cu servere';
     // ---- the racks: their frames (black), their fronts (one material for each fitting-out), the LEDs
     const faces = {};
     for (const k of Object.keys(LAYOUT)) faces[k] = rackFace(k, k.charCodeAt(0) + k.charCodeAt(1) * 7);
@@ -649,6 +661,7 @@ export class Bunker {
     add([G.plane(0.35, 0.168, FRONT - 0.003, yF + RACK.h * (1 - 97 / 640), uz + 0.3, -Math.PI / 2)], bkMat({ color: 0x000000, emissive: 0xffffff, emissiveMap: this.upsLcd.tex, emissiveIntensity: 1.1, roughness: 0.2 }), false);
     add([G.plane(0.25, 0.106, FRONT - 0.003, yF + RACK.h * (1 - 167 / 640), uz + 0.9, -Math.PI / 2)], bkMat({ color: 0x000000, emissive: 0xffffff, emissiveMap: this.batLcd.tex, emissiveIntensity: 1.1, roughness: 0.2 }), false);
     void ups;
+    this.part = 'Jgheaburi si cabluri';
     // ---- the cable trays: ladder trays over each row and across to the console, the cables in them, the drops
     const trayY = yF + 2.48, trays = [], cables = { blue: [], yellow: [], grey: [] };
     for (const sd of [-1, 1]) {
@@ -670,6 +683,7 @@ export class Bunker {
     add(cables.blue, bkMat({ color: 0x2552c4, roughness: 0.55 }), false);
     add(cables.yellow, bkMat({ color: 0xd9b51a, roughness: 0.5 }), false);
     add(cables.grey, bkMat({ color: 0x8a8f96, roughness: 0.6 }), false);
+    this.part = 'Stingere cu gaz';
     // ---- fire suppression: two inert-gas cylinders by the door (80 l, 300 bar), their manifold, the nozzles; the sign
     const fxs = R.x0 + 0.22;
     add([G.cyl(0.13, 1.45, fxs, yF + 0.725, R.z0 + 0.22, 'y', 20), G.cyl(0.13, 1.45, fxs, yF + 0.725, R.z0 + 0.52, 'y', 20)], red);
@@ -678,9 +692,11 @@ export class Bunker {
       ...[R.z0 + 1.8, R.z0 + 4.2].map(z => G.cyl(0.03, 0.05, 0, yR - 0.1, z)), G.cyl(0.03, 0.05, -1.5, yR - 0.1, R.z0 + 0.37), G.cyl(0.03, 0.05, 1.5, yR - 0.1, R.z0 + 0.37)], alu, false);
     const gasT = paperTex(256, 160, (g, w, h) => { g.fillStyle = '#b01a14'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `800 30px ${FONT}`; g.fillText('STINGERE', 22, 46); g.fillText('CU GAZ', 22, 82); g.font = `600 18px ${FONT}`; g.fillText('IG-541 · nu intrați', 22, 116); g.fillText('când sună alarma', 22, 140); });
     add([G.plane(0.32, 0.2, R.x0 + 0.003, yF + 1.75, R.z0 + 0.85, Math.PI / 2)], bkMat({ color: 0xffffff, map: gasT, roughness: 0.6 }), false);
+    this.part = 'Numele camerei';
     // ---- the room's name over the door
     const nameT = paperTex(1024, 192, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#20242a'; g.font = `800 104px ${FONT}`; g.fillText('VEGHE', 20, 112); g.fillStyle = '#5b636c'; g.font = `500 38px ${FONT}`; g.fillText('POSTUL 7 · CENTRU DE OPERAȚIUNI', 24, 170); g.fillStyle = '#2f7cf6'; g.fillRect(400, 40, 14, 74); });
     add([G.plane(1.4, 0.26, 1.55, yF + 2.4, R.z0 + 0.004)], bkMat({ color: 0xffffff, map: nameT, transparent: true, roughness: 0.7 }), false);
+    this.part = 'Masa cu harta';
     // ---- the situation table: a cabinet, a frame, a 65" screen laid flat (the map: system.js draws it), read the right
     // way up from the door
     const tz = TABLE.z, tw = TABLE.w / 2, td = TABLE.d / 2;
@@ -688,6 +704,7 @@ export class Bunker {
     add([...G.solid(-tw, tw, yF + TABLE.h - 0.06, yF + TABLE.h, tz - td, tz + td)], alu);
     this.table = canvasTex(768, 432);
     add([G.plane(TABLE.w - 0.1, TABLE.d - 0.1, 0, yF + TABLE.h + 0.001, tz, Math.PI, -Math.PI / 2)], bkMat({ color: 0x000000, emissive: 0xffffff, emissiveMap: this.table.tex, emissiveIntensity: 1.0, roughness: 0.45 }), false);
+    this.part = 'Consola';
     // ---- the console: a desk in three parts (the side ones turned in), three 27" monitors on their arms, keyboard and
     // mouse, the operator's chair
     const dz = DESK.z, dd = DESK.d / 2, dh = yF + DESK.h, topM = bkMat({ color: 0xd4d6d8, roughness: 0.6 }), deskB = bkMat({ color: 0x24272b, roughness: 0.55, metalness: 0.2 });
@@ -715,10 +732,12 @@ export class Bunker {
     for (const [g, s] of monScr) add([g], bkMat({ color: 0x000000, emissive: 0xffffff, emissiveMap: s.tex, emissiveIntensity: 1.0, roughness: 0.5 }), false);
     this.deskAt = { x: 0, y: my, z: mz };
     add([...G.solid(-0.23, 0.23, dh, dh + 0.018, dz - 0.18, dz - 0.03), ...G.solid(0.32, 0.38, dh, dh + 0.02, dz - 0.15, dz - 0.05)], black, false);
+    this.part = 'Scaunul';
     // the chair: a mesh back, a seat, the gas column, five legs on castors
     const chz = dz - dd - 0.5, chair = [...G.solid(-0.25, 0.25, yF + 0.46, yF + 0.53, chz - 0.24, chz + 0.24), ...G.turned(-0.23, 0.23, yF + 0.58, yF + 1.12, chz - 0.31, chz - 0.27, 0.1, 0, chz - 0.29), G.cyl(0.025, 0.36, 0, yF + 0.26, chz, 'y', 10)];
     for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; chair.push(...G.turned(-0.02, 0.02, yF + 0.06, yF + 0.09, chz, chz + 0.32, a, 0, chz)); chair.push(G.cyl(0.025, 0.04, Math.sin(a) * 0.3, yF + 0.03, chz + Math.cos(a) * 0.3, 'x', 8)); }
     add(chair, bkMat({ color: 0x1a1b1e, roughness: 0.7 }));
+    this.part = 'Peretele video';
     // ---- the video wall: eight 49" screens (1.076 x 0.608 m, 1.8 mm bezels) on a black frame on the far wall; their
     // pictures the cameras' own targets (main.js gives them: setWall), the names and the time over them (one canvas)
     const vw = VW.cols * VW.w, vh = VW.rows * VW.h, vy = yF + VW.y0, vz = R.z1 - 0.07;
@@ -929,6 +948,19 @@ export class Bunker {
     this.wallTxt.tex.needsUpdate = true;
   }
 
+  // the post's lamps: [x, y, z (its own frame), strength (E = s / d^2), r, g, b, on the LED lines' switch]
+  get lamps() {
+    if (this._lamps) return this._lamps;
+    const yF = -this.depth, ly = ROOM.h - 0.36, L = this._lamps = [];
+    for (const sx of [-1.05, 1.05]) for (const z of [ROW_Z0 + 0.6, ROW_Z0 + 2.05, ROW_Z0 + 3.5]) L.push([sx, yF + ly, z, 3.4, 1, 0.97, 0.93, true]);
+    L.push([0, yF + ly + 0.05, ROOM.z1 - 2.0, 2.6, 1, 0.97, 0.93, true]);
+    L.push([0, yF + SAS.h - 0.1, 1.05, 1.6, 1, 0.97, 0.93, true]);
+    // the screens' glow: the video wall's (its pictures' brightness is not read: a fair mean), the monitors', the table's
+    L.push([0, yF + 1.6, ROOM.z1 - 2.2, 1.6, 0.62, 0.72, 0.95, false]);
+    L.push([0, this.deskAt.y - 0.15, this.deskAt.z - 1.0, 0.4, 0.6, 0.75, 1, false]);
+    L.push([0, yF + TABLE.h + 0.5, TABLE.z, 0.3, 0.5, 0.75, 1, false]);
+    return L;
+  }
   // ---- every frame: what is near and lit, the lid and the door moving, the power, the lamps, the screens, the sounds
   // ctx: { camera, player, mains, draw(name, g, w, h) (the system's screens), clock (the wall's time) }
   update(dt, ctx) {
@@ -967,15 +999,9 @@ export class Bunker {
     this.stripM.emissiveIntensity = 1.5 * Math.max(lk, this.inside ? 0.2 : 0);
     const L = BK.uL.value, C = BK.uC.value;
     let k = 0;
-    const yF = -this.depth, ly = ROOM.h - 0.36;
+    const yF = -this.depth;
     const put = (lx, lyy, lz, s, r, g, b) => { const w = this.toW(lx, lyy, lz); L[k].set(w.x, w.y, w.z, s); C[k].setRGB(r, g, b); k++; };
-    for (const sx of [-1.05, 1.05]) for (const z of [ROW_Z0 + 0.6, ROW_Z0 + 2.05, ROW_Z0 + 3.5]) put(sx, yF + ly, z, 3.4 * lk, 1, 0.97, 0.93);
-    put(0, yF + ly + 0.05, ROOM.z1 - 2.0, 2.6 * lk, 1, 0.97, 0.93);
-    put(0, yF + SAS.h - 0.1, 1.05, 1.6 * lk, 1, 0.97, 0.93);
-    // the screens' glow: the video wall's (its pictures' brightness is not read: a fair mean), the monitors', the table's
-    put(0, yF + 1.6, ROOM.z1 - 2.2, 1.6, 0.62, 0.72, 0.95);
-    put(0, this.deskAt.y - 0.15, this.deskAt.z - 1.0, 0.4, 0.6, 0.75, 1);
-    put(0, yF + TABLE.h + 0.5, TABLE.z, 0.3, 0.5, 0.75, 1);
+    for (const q of this.lamps) put(q[0], q[1], q[2], q[7] ? q[3] * lk : q[3], q[4], q[5], q[6]);
     const beacon = ups ? Math.max(0, Math.sin(this.lightT * 6.3)) ** 2 : 0;
     this.beaconM.emissiveIntensity = 0.4 + 6 * beacon * (ups ? 1 : 0);
     if (!ups) this.beaconM.emissiveIntensity = 0;

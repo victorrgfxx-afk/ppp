@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M } from './materials.js';
 import { W, baseHeight } from './config.js';
-import { boxGeo, cylGeo, mat, quadGeo, tubeGeo } from './util.js';
+import { boxGeo, cylGeo, mat, quadGeo, tubeGeo, tag } from './util.js';
 import { polyGeo, orient, wallGeos, addWindow, gableRoof, addGutter, FACE, wallMatrix } from './buildings.js';
 import { ironIvyFence, picketFence, fenceGate, meshFence } from './fences.js';
 
@@ -52,6 +52,8 @@ function rattanChair(batch, world, x, py, z, ry) {
   world.addAABB(x - 0.34, x + 0.34, z - 0.34, z + 0.34, -5, 1.0, 'chair');
 }
 
+// (V137) the parts it is exported in
+const HOUSE = 'Casa 123H', OWN = { own: true };
 export function buildHero(batch, world, forest, fx) {
   const H = HERO;
   const b = baseHeight(0);                          // flat here (0)
@@ -60,6 +62,7 @@ export function buildHero(batch, world, forest, fx) {
   const [vz0, vz1] = H.veranda;
 
   // ---------------- fence, gate, pillar ----------------
+  tag(HOUSE, 'Gard fier forjat', OWN);
   ironIvyFence(batch, world, { x: H.fenceX, z0: H.z0, z1: H.z1, panels: 5, groundY: apronTop(H.fenceX) });
   // gray concrete pillar where the house fence meets the neighbour's stone wall (photo 2)
   batch.add(M.concretePole, boxGeo(0.34, 1.62, 0.34, 0.6), mat(H.fenceX + 0.17, apronTop(3.7) + 0.81, -5.63));
@@ -78,6 +81,7 @@ export function buildHero(batch, world, forest, fx) {
   world.addRegion(3.66, 3.97, H.gate[0], H.gate[1], 0.22);
 
   // rusted, white-painted angle iron ramp over the curb (photo 4)
+  tag(HOUSE, 'Rampa peste bordura', OWN);
   {
     const za = -2.1, zb = 3.1;
     const pts = [V(2.45, b + 0.012, zb), V(2.45, b + 0.012, za), V(2.78, b + W.CURB_H + 0.012, za), V(2.78, b + W.CURB_H + 0.012, zb)];
@@ -85,6 +89,7 @@ export function buildHero(batch, world, forest, fx) {
   }
 
   // ---------------- floors & yard levels ----------------
+  tag(HOUSE, 'Curte', OWN);
   const floor = (x0, x1, z0, z1, m = M.tiles, top = py) => {
     batch.add(m, boxGeo(x1 - x0, top - b - 0.1, z1 - z0, 0.8), mat((x0 + x1) / 2, b + 0.1 + (top - b - 0.1) / 2, (z0 + z1) / 2), { noCast: true });
   };
@@ -104,6 +109,7 @@ export function buildHero(batch, world, forest, fx) {
   world.addRegion(vx - 0.62, vx, dz0 - 0.1, dz1 + 0.1, H.porchY + 0.32);
   world.addRegion(vx - 0.95, vx, dz0 - 0.35, dz1 + 0.35, H.porchY + 0.16);
   // raised flower bed with concrete edging along the fence (photo 13)
+  tag(HOUSE, 'Strat de flori', OWN);
   {
     const bx0 = 4.4, bx1 = 5.1, bz0 = -1.9, bz1 = 1.4, ey = py + 0.2;
     for (const [x, zz, w, d] of [[bx0, (bz0 + bz1) / 2, 0.08, bz1 - bz0], [bx1, (bz0 + bz1) / 2, 0.08, bz1 - bz0], [(bx0 + bx1) / 2, bz0, bx1 - bx0, 0.08], [(bx0 + bx1) / 2, bz1, bx1 - bx0, 0.08]]) {
@@ -124,6 +130,7 @@ export function buildHero(batch, world, forest, fx) {
   world.addRegion(W.CURB_X1, W.EAST_FENCE, H.z0, H.gate[1] + 0.1, 0, (x, z, bb) => bb + W.CURB_H + (x - W.CURB_X1) * 0.05);
 
   // ---------------- veranda (enclosed, wooden windows + door) ----------------
+  tag(HOUSE, 'Veranda', OWN);
   const sillY = py + 0.87;
   const topY = 2.62;
   const uz = (z) => (z - vz0) / (vz1 - vz0);        // z -> u in the facade photo
@@ -162,6 +169,7 @@ export function buildHero(batch, world, forest, fx) {
   world.addAABB(vx, H.wallX, vz0, vz1, -5, 5, 'house');
 
   // ---------------- open porch (photo texture on the back wall) ----------------
+  tag(HOUSE, 'Pridvor', OWN);
   const pz0 = H.houseZ[0], pz1 = vz0;
   faceQuad(batch, M.facadePorch, H.wallX, 0, py, 2.64, pz0, pz1, '-x');
   faceQuad(batch, M.stuccoGray, H.wallX, 0, 2.64, 2.9, pz0, pz1, '-x', [0, 2.2], [0, 0.2]);
@@ -171,12 +179,14 @@ export function buildHero(batch, world, forest, fx) {
     forest.add('flowers', fx.flowers, H.wallX - 0.12, py + 0.84, z, z * 3, 0.9 * s);
   }
   // rattan lounge set with white cushions and a glass-top table (photo 13)
+  tag(HOUSE, 'Mobilier ratan', OWN);
   rattanChair(batch, world, 7.2, py, -1.45, Math.PI / 2 + 0.2);
   rattanChair(batch, world, 7.25, py, 0.25, Math.PI / 2 - 0.15);
   batch.add(M.rattan, boxGeo(0.55, 0.36, 0.9, 0.3), mat(6.55, py + 0.18, -0.6));
   batch.add(M.windowDark, boxGeo(0.57, 0.012, 0.92), mat(6.55, py + 0.37, -0.6));
   world.addAABB(6.25, 6.85, -1.07, -0.13, -5, 0.6, 'table');
   // clothes drying rack by the flower bed (photo 13)
+  tag(HOUSE, 'Uscator de rufe', OWN);
   {
     const cx = 5.45, cz = -1.35;
     for (const sx of [-0.35, 0.35]) for (const sz of [-0.25, 0.25]) batch.add(M.whitePVC, cylGeo(0.008, 0.008, 1.0, 4), mat(cx + sx, py + 0.5, cz + sz, sz * 0.4, 0, 0));
@@ -186,6 +196,7 @@ export function buildHero(batch, world, forest, fx) {
     world.addAABB(cx - 0.4, cx + 0.4, cz - 0.3, cz + 0.3, -5, 1.2, 'rack');
   }
   // porch north end wall: brick cladding with a screen door and hanging baskets (photo 13)
+  tag(HOUSE, 'Pridvor capatul nordic', OWN);
   {
     const T = wallMatrix(H.gableX, py, pz0, FACE.S);
     const L = H.wallX - H.gableX;
@@ -202,6 +213,7 @@ export function buildHero(batch, world, forest, fx) {
   }
 
   // recessed end section: gray stucco, stone base, white PVC window with blinds (photos 5, 14)
+  tag(HOUSE, 'Corp sudic', OWN);
   {
     const T = wallMatrix(H.wallX, py, vz1, FACE.W);
     const L = H.houseZ[1] - vz1;
@@ -212,6 +224,7 @@ export function buildHero(batch, world, forest, fx) {
   }
 
   // ---------------- lower (porch) roof: 4 rows of metal panels from the photo ----------------
+  tag(HOUSE, 'Acoperis pridvor', OWN);
   const rz0 = H.houseZ[0], rz1 = H.houseZ[1] + 0.15;
   const rA = { x: H.wallX, y: 2.97 }, rB = { x: 4.0, y: 2.36 };
   const postX = 5.05;
@@ -241,6 +254,7 @@ export function buildHero(batch, world, forest, fx) {
   }
 
   // ---------------- knee wall + upper roof ----------------
+  tag(HOUSE, 'Corp principal', OWN);
   faceQuad(batch, M.kneeWall, H.wallX, 0, 2.93, 4.12, -2.3, H.houseZ[1], '-x', [0, 1]);
   gableRoof(batch, new THREE.Matrix4(), {
     x0: H.wallX, x1: H.backX, z0: -4.15, z1: H.houseZ[1], eave: 4.2, ridge: 6.45, ov: 0.5, ovEnd: 0.45,
@@ -265,11 +279,13 @@ export function buildHero(batch, world, forest, fx) {
   world.addAABB(H.wallX, H.backX, H.houseZ[0], H.houseZ[1], -5, 8, 'house');
 
   // roof mast for the service cable (photo 4) + vent pipe
+  tag(HOUSE, 'Stalp bransament', OWN);
   batch.add(M.galv, cylGeo(0.03, 0.03, 2.3, 8), mat(H.wallX - 0.25, 2.95 + 1.15, -0.17));
   batch.add(M.galv, cylGeo(0.035, 0.035, 1.9, 8), mat(H.wallX + 0.25, 3.1 + 0.95, 0.3));
   batch.add(M.galv, cylGeo(0.06, 0.05, 0.2, 8), mat(H.wallX + 0.25, 5.1, 0.3));
 
   // ---------------- gable block (north, 2 storeys with loggia) ----------------
+  tag(HOUSE, 'Corp cu fronton', OWN);
   {
     const gx = H.gableX, [gz0, gz1] = H.gableZ, zc = (gz0 + gz1) / 2, hw = (gz1 - gz0) / 2;
     const eave = 4.6, ridge = 7.4;
@@ -328,6 +344,7 @@ export function buildHero(batch, world, forest, fx) {
   }
 
   // ---------------- gas pipes (yellow) crossing the walkway to the meter cabinet (photo 14) ----------------
+  tag(HOUSE, 'Gaz si contor', OWN);
   const gas = (pts) => batch.add(M.gasPipe, tubeGeo(pts.map(p => V(...p)), 0.028, 6));
   const boxTop = b + W.CURB_H + 1.1;
   gas([[H.wallX, 2.42, 7.7], [5.5, 2.42, 7.7], [4.3, 2.42, 7.7]]);
@@ -337,11 +354,13 @@ export function buildHero(batch, world, forest, fx) {
   batch.add(M.meterBox, boxGeo(0.9, 0.97, 0.56), mat(4.1, b + W.CURB_H + 0.615, 7.85));
   world.addAABB(3.65, 4.55, 7.57, 8.13, -5, 2, 'meter');
   // concrete planter with a big four-o'clock bush on the walkway (photo 14)
+  tag(HOUSE, 'Jardiniera', OWN);
   batch.add(M.concrete, boxGeo(0.7, 0.35, 0.7, 0.6), mat(4.75, py + 0.17, 8.5));
   forest.add('bush', fx.bush, 4.75, py + 0.35, 8.5, 0.7, 0.75);
   world.addAABB(4.4, 5.1, 8.15, 8.85, -5, 1.5, 'planter');
 
   // ---------------- garden south of the house: lawn, bench, table, parasol, trellis ----------------
+  tag(HOUSE, 'Gradina: banca, masa, umbrela', OWN);
   {
     const T = (x, y, z, ry = 0) => mat(x, py + y, z, 0, ry, 0);
     // wooden bench (photo 14)
@@ -370,16 +389,19 @@ export function buildHero(batch, world, forest, fx) {
   }
 
   // ---------------- side/back boundaries ----------------
+  tag(HOUSE, 'Garduri laterale', OWN);
   picketFence(batch, world, { x: W.EAST_FENCE, z0: H.gate[1] + 0.1, z1: 9.0, groundY: b + W.CURB_H, seed: 5 });
   meshFence(batch, world, { ax: H.lotBack, az: -6.05, bx: H.lotBack, bz: H.lotSouth, groundY: py });
   meshFence(batch, world, { ax: H.backX, az: -6.1, bx: H.lotBack, bz: -6.1, groundY: py });
   meshFence(batch, world, { ax: 3.98, az: H.lotSouth, bx: H.lotBack, bz: H.lotSouth, groundY: py });
 
   // backyard trees & a small shed
+  tag(HOUSE, 'Magazie', OWN);
   forest.add('fruitTree', fx.fruitTree, 19, py, 3, 1.2, 0.9);
   forest.add('fruitTree', fx.fruitTree, 22.5, py, -2.5, 2.2, 0.8);
   forest.add('fruitTree', fx.fruitTree, 20.5, py, 14, 0.6, 1.0);
   batch.add(M.woodDark, boxGeo(2.4, 2.1, 2.0, 1), mat(24, py + 1.05, 9.5));
   batch.add(M.roofMetalGray, boxGeo(2.8, 0.05, 2.4, 1), mat(24, py + 2.15, 9.5, 0, 0, 0.12));
   world.addAABB(22.8, 25.2, 8.5, 10.5, -5, 3, 'shed');
+  tag();
 }

@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { M } from './materials.js';
-import { boxGeo, cylGeo, mat, rng, quadGeo } from './util.js';
+import { boxGeo, cylGeo, mat, rng, quadGeo, tagged } from './util.js';
 import { baseHeight } from './config.js';
 import { Box } from './collision.js';
 
 // All fence builders work in world coordinates along Z.
 // x = street-facing face; dir = +1 (east side, body extends to +X) or -1 (west side).
+
+// (V137) their group in the export to Blender and Unreal
+export const YARD = 'Garduri si porti';
 
 const TIP = {};
 function fleurDeLis(batch, x, y, z, s = 1, simple = false) {
@@ -222,7 +225,8 @@ export function wallFence(batch, world, { x, z0, z1, groundY, dir = 1, h = 1.7, 
   world.addAABB(Math.min(x, x + dir * 0.22), Math.max(x, x + dir * 0.22), z0, z1, -5, 3, 'fence');
 }
 
-export function fenceGate(batch, world, { x, z0, z1, groundY, dir = 1, open = 0, style = 'black' }) {
+export const fenceGate = (batch, world, o) => tagged(YARD, 'Poarta ' + ({ black: 'neagra', mesh: 'plasa', steel: 'otel', picket: 'sipca' }[o.style ?? 'black'] ?? ''), () => fenceGateParts(batch, world, o), { at: { x: o.x + (o.dir ?? 1) * 0.12, y: o.groundY, z: o.z1, rot: -(o.dir ?? 1) * (o.open ?? 0) } });
+function fenceGateParts(batch, world, { x, z0, z1, groundY, dir = 1, open = 0, style = 'black' }) {
   // A simple swing gate; open = angle (radians) swinging into the yard
   const w = z1 - z0;
   const hinge = z1;
@@ -260,7 +264,8 @@ export function fenceGate(batch, world, { x, z0, z1, groundY, dir = 1, open = 0,
 
 // Gray textured-plaster wall with a protruding stone ledge at the base and a red tile cap
 // (the fence across the street, photo 8). Built along Z between z0..z1 at face x.
-export function plasterWall(batch, world, { x, z0, z1, groundY, dir = -1, h = 1.75, ledge = true }) {
+export const plasterWall = (batch, world, o) => tagged(YARD, 'Zid tencuit', () => plasterWallParts(batch, world, o), { at: { x: o.x, y: o.groundY, z: (o.z0 + o.z1) / 2, rot: 0 } });
+function plasterWallParts(batch, world, { x, z0, z1, groundY, dir = -1, h = 1.75, ledge = true }) {
   const L = z1 - z0, t = 0.3, cx = x + dir * t / 2, zc = (z0 + z1) / 2;
   batch.add(M.wallPlaster, boxGeo(t, h, L, 1.2), mat(cx, groundY + h / 2, zc));
   // tile coping, slightly overhanging, in two slopes
@@ -276,7 +281,8 @@ export function plasterWall(batch, world, { x, z0, z1, groundY, dir = -1, h = 1.
 }
 
 // Wooden board gate (double car gate or pedestrian door) with a gabled top.
-export function boardGate(batch, world, { x, z0, z1, groundY, dir = -1, h = 2.05, peak = 0.28, board = 0.13, number = null, handle = false }) {
+export const boardGate = (batch, world, o) => tagged(YARD, o.handle ? 'Portita de lemn' : 'Poarta de lemn', () => boardGateParts(batch, world, o), { at: { x: o.x, y: o.groundY, z: o.z1, rot: 0 } });
+function boardGateParts(batch, world, { x, z0, z1, groundY, dir = -1, h = 2.05, peak = 0.28, board = 0.13, number = null, handle = false }) {
   const L = z1 - z0, zc = (z0 + z1) / 2, cx = x + dir * 0.1;
   const n = Math.max(2, Math.round(L / board));
   const bw = L / n;
