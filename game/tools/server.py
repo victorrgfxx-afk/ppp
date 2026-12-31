@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Poiana Campina - serverul local al jocului (Mac, Linux; merge si pe Windows).
 
-    python3 tools/server.py [port] [--no-browser]        (portul implicit: 8765)
+    python3 tools/server.py [port] [--no-browser] [--export]        (portul implicit: 8765)
 
 Raspunde doar acestui calculator (127.0.0.1) si nu lasa browserul sa tina fisiere vechi: ce modifici in src se vede la
 reincarcarea paginii. (`python3 -m http.server` merge si el, dar browserul poate tine in cache modulele vechi, iar pe
 Windows registrul poate da fisierelor .js un tip pe care browserul il refuza.)
+--export deschide pagina care scoate harta pentru Blender si Unreal (V137).
 """
 import functools
 import http.server
@@ -54,7 +55,7 @@ def main():
             continue
     if server is None:
         sys.exit(f'Nu gasesc un port liber de la {first} in sus.')
-    url = f'http://127.0.0.1:{port}/'
+    url = f'http://127.0.0.1:{port}/' + ('?export' if '--export' in sys.argv else '')      # (V137: the export for Blender and Unreal)
     print(f'\n  Poiana Campina ruleaza local la:  {url}')
     print('  Prima incarcare construieste toata harta si dureaza: asteapta ecranul de start.')
     print('  Lasa fereastra aceasta deschisa cat te joci (Ctrl+C o opreste).\n', flush=True)

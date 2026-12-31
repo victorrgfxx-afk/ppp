@@ -4,7 +4,8 @@
 # Raspunde doar acestui calculator (127.0.0.1; socket simplu, nu http.sys: nu cere drepturi de administrator) si nu
 # lasa browserul sa tina fisiere vechi: ce modifici in src se vede la reincarcarea paginii (F5).
 # (ASCII only: PowerShell 5.1 reads a script without a BOM as ANSI. No syntax newer than 5.1.)
-param([int]$Port = 8765, [switch]$NoBrowser)
+# (-Page '?export', din EXPORTA-3D.bat: pagina cu exportul pentru Blender si Unreal, V137)
+param([int]$Port = 8765, [switch]$NoBrowser, [string]$Page = '')
 $ErrorActionPreference = 'Stop'
 $sep = [IO.Path]::DirectorySeparatorChar
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\', '/')
@@ -62,7 +63,7 @@ for ($p = $Port; $p -lt $Port + 10 -and -not $listener; $p++) {
 }
 if (-not $listener) { Write-Host "Nu gasesc un port liber de la $Port in sus." -ForegroundColor Red; exit 1 }
 
-$url = "http://127.0.0.1:$Port/"
+$url = "http://127.0.0.1:$Port/$Page"
 Write-Host ''
 Write-Host '  Poiana Campina ruleaza local la:  ' -NoNewline; Write-Host $url -ForegroundColor Green
 Write-Host '  Prima incarcare construieste toata harta si dureaza: asteapta ecranul de start.'

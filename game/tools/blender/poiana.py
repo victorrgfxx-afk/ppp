@@ -167,8 +167,9 @@ def material(name):
         p.inputs['Emission Strength'].default_value = e
         if maps.get('emissive'):
             N.link(N.tex(maps['emissive'], clamp=r['clamp']).outputs[0], p.inputs['Emission Color'])
-        if maps['emissive'] == maps.get('base') if maps.get('emissive') else e < 0.3:
+        if maps['emissive'] == maps.get('base') and max(c) > 0.02 if maps.get('emissive') else e < 0.3:
             # the daylight the game adds in the deep shade under the porch, in a car's lenses: none of it at night
+            # (a black thing with a picture of light is a screen, and stays lit)
             N.link(N.math('MULTIPLY', day(N), e, -1), p.inputs['Emission Strength'])
     if name == 'Sticla de lampa':
         p.inputs['Emission Color'].default_value = (*MAN['lampi']['culoare'], 1)

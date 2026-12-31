@@ -2,7 +2,7 @@
 //   node tools/export-3d.mjs [outDir]            (default: ../poiana-3d next to the game's folder)
 // It serves the game itself, opens it with ?export (tools/browser.mjs picks the browser), and receives the files that
 // src/export/scene3d.js writes. On a PC the same is one button: EXPORTA-3D.bat. Then tools/blender/poiana.py makes the
-// .blend files from outDir.
+// .blend files from outDir, and tools/unreal/pachet.py the Unreal project.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -39,7 +39,6 @@ const b = await chromium.launch(browser(['--js-flags=--max-old-space-size=8192',
 page.setDefaultTimeout(0);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { const t = m.text(); if (t.startsWith('[3d]')) console.log(t.slice(5)); else if (m.type() === 'error') errors.push(t); });
-await page.addInitScript(() => { for (const [k, v] of Object.entries({ quality: 'low', weather: 'senin', hour: 11.5 })) localStorage.setItem('strada.' + k, JSON.stringify(v)); });
 const t0 = Date.now(), s = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s';
 await page.goto(`http://127.0.0.1:${server.address().port}/index.html?export`);
 await page.waitForFunction(() => window.__game || document.getElementById('loader').classList.contains('err'));

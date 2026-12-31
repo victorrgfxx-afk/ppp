@@ -163,9 +163,12 @@ const sunTime = (hour, winter) => winter ? new Date(Date.UTC(2026, 1, 1) + (hour
 const vn1 = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), h = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }; return h(i) * (1 - u) + h(i + 1) * u; };
 
 const $ = (id) => document.getElementById(id);
+// (V137) opened with ?export in the address: the world as separate, named things for Blender and Unreal (src/export/). What was
+// set while playing is then neither read nor written: a clear day, 11:30, the same export on every computer
+const EXPORT = new URLSearchParams(location.search).has('export'), PLAIN = { quality: 'low', weather: 'senin', hour: 11.5 };
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('strada.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
-  set(k, v) { try { localStorage.setItem('strada.' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } },
+  get(k, d) { if (EXPORT) return PLAIN[k] ?? d; try { const v = localStorage.getItem('strada.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { if (EXPORT) return; try { localStorage.setItem('strada.' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } },
 };
 
 // Camera poses matching the five reference photos (keys 1..5)
@@ -199,8 +202,6 @@ const PHOTO_VIEWS = [
   { x: 0.1, z: 11.2, yaw: Math.PI + 0.03, pitch: 0.05, label: 'Poza 23 — spre deal, garajul roșu' },
 ];
 
-// (V137) opened with ?export in the address: the world as separate, named things for Blender and Unreal (src/export/)
-const EXPORT = new URLSearchParams(location.search).has('export');
 async function main() {
   const qKey = store.get('quality', defaultQuality());
   const Q = EXPORT ? QUALITY.export : QUALITY[qKey] ?? QUALITY.medium;
@@ -221,7 +222,7 @@ async function main() {
   perf.set(store.get('perf', false));
 
   const progress = (p, label) => { $('bar').style.width = Math.round(p * 80) + '%'; $('loadText').textContent = label; };
-  await loadTextures('assets/textures/', progress, renderer.capabilities.getMaxAnisotropy(), { barkHalf: qKey === 'low' });
+  await loadTextures('assets/textures/', progress, renderer.capabilities.getMaxAnisotropy(), { barkHalf: qKey === 'low' && !EXPORT });
   buildMaterials();
   progress(0.8, 'Încarc harta reală: OSM, relief EU-DEM/Copernicus, Sentinel-2…');
   const gt = await loadGeoAll('assets/geo/');
